@@ -1,0 +1,4 @@
+interface:
+  display_name: "GitHub Release to WordPress Sync"
+  short_description: "Build secure idempotent release synchronization"
+  default_prompt: "Implement or review the GitHub Release to WordPress sync, including the reusable workflow, token auth, receiver, retries, and backfill safety."

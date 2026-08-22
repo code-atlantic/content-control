@@ -1,0 +1,4 @@
+interface:
+  display_name: "WordPress Query Loops and Filters"
+  short_description: "Build editable filtered Gutenberg loops"
+  default_prompt: "Build or review a core Query Loop variation with editable cards, safe server filters, and pagination."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "WP Release Changelog Architecture"
+  short_description: "Build an end-to-end WordPress changelog system"
+  default_prompt: "Design or implement this WordPress release-changelog feature using the canonical source, sync, Gutenberg, and editorial-safety architecture."

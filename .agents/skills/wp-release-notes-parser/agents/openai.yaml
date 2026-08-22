@@ -1,0 +1,4 @@
+interface:
+  display_name: "WordPress Release Notes Parser"
+  short_description: "Parse and render changelogs without losing source"
+  default_prompt: "Implement or review conservative release-note parsing, labels, nested lists, editorial overrides, and modular blocks."
