@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+-   Security: Require permission to edit the current post before Divi Builder can bypass content restrictions.
+
 ## v2.7.4 - 09/20/2026
 
 -   Maintenance: Removed legacy APIs deprecated since version 2.0.
