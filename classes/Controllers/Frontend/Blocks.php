@@ -30,10 +30,70 @@ class Blocks extends Controller {
 		}
 
 		add_action( 'wp_loaded', [ $this, 'register_block_attributes' ], 100 );
+		if ( remove_filter( 'get_the_excerpt', 'wp_trim_excerpt', 10 ) ) {
+			add_filter( 'get_the_excerpt', [ $this, 'trim_visible_excerpt' ], 10, 2 );
+		}
 		add_filter( 'pre_render_block', [ $this, 'pre_render_block' ], 999, 3 );
 		add_filter( 'render_block', [ $this, 'render_block' ], 10, 2 );
 		add_filter( 'content_control/should_hide_block', [ $this, 'block_user_rules' ], 10, 2 );
 		add_action( 'wp_print_styles', [ $this, 'print_block_styles' ] );
+	}
+
+	/**
+	 * Keep hidden block subtrees out of the source used by WordPress excerpts.
+	 *
+	 * @param string   $excerpt Existing excerpt.
+	 * @param \WP_Post $post Post being summarized.
+	 * @return string
+	 */
+	public function trim_visible_excerpt( $excerpt, $post ) {
+		if ( '' === trim( $excerpt ) && $post instanceof \WP_Post && false !== strpos( $post->post_content, '"contentControls"' ) && ! protection_is_disabled() ) {
+			$blocks  = parse_blocks( $post->post_content );
+			$visible = $this->visible_excerpt_blocks( $blocks );
+			if ( $blocks !== $visible ) {
+				$post = clone $post;
+				$post->post_content = serialize_blocks( $visible );
+			}
+		}
+
+		return wp_trim_excerpt( $excerpt, $post );
+	}
+
+	/**
+	 * Prune denied subtrees while keeping the surviving blocks aligned with their markup.
+	 *
+	 * @param array $blocks Parsed blocks.
+	 * @return array
+	 */
+	private function visible_excerpt_blocks( $blocks ) {
+		$visible = [];
+
+		foreach ( $blocks as $block ) {
+			if ( $this->should_hide_block( $block ) ) {
+				continue;
+			}
+
+			$children = $block['innerBlocks'];
+			$block['innerBlocks'] = [];
+			$markup = [];
+			$index = 0;
+			foreach ( $block['innerContent'] as $fragment ) {
+				if ( null !== $fragment ) {
+					$markup[] = $fragment;
+					continue;
+				}
+
+				$child = $this->visible_excerpt_blocks( [ $children[ $index++ ] ] );
+				if ( $child ) {
+					$block['innerBlocks'][] = $child[0];
+					$markup[] = null;
+				}
+			}
+			$block['innerContent'] = $markup;
+			$visible[] = $block;
+		}
+
+		return $visible;
 	}
 
 	/**
