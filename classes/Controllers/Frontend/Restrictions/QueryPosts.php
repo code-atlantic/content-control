@@ -12,6 +12,7 @@ use ContentControl\Base\Controller;
 
 use function ContentControl\query_can_be_ignored;
 use function ContentControl\protection_is_disabled;
+use function ContentControl\post_record_is_restricted;
 use function ContentControl\get_restriction_matches_for_queried_posts;
 
 defined( 'ABSPATH' ) || exit;
@@ -22,6 +23,13 @@ defined( 'ABSPATH' ) || exit;
  * @package ContentControl
  */
 class QueryPosts extends Controller {
+
+	/**
+	 * Latest Posts query being rendered. Null means the query has not started.
+	 *
+	 * @var \WP_Query|false|null
+	 */
+	private $latest_posts_query = false;
 
 	/**
 	 * Initiate functionality.
@@ -46,36 +54,63 @@ class QueryPosts extends Controller {
 			return;
 		}
 
-		$block->render_callback = static function ( $attributes ) {
-			if ( empty( $attributes['displayPostContent'] ) || protection_is_disabled() ) {
-				return render_block_core_latest_posts( $attributes );
+		$block->render_callback = [ $this, 'render_latest_posts' ];
+		add_action( 'pre_get_posts', [ $this, 'capture_latest_posts_query' ], PHP_INT_MIN );
+		add_filter( 'the_posts', [ $this, 'filter_latest_posts_query' ], PHP_INT_MAX, 2 );
+	}
+
+	/**
+	 * Track only the query belonging to this block's content preview.
+	 *
+	 * @param array<string,mixed> $attributes Block attributes.
+	 * @return string
+	 */
+	public function render_latest_posts( $attributes ) {
+		$previous_query = $this->latest_posts_query;
+		$this->latest_posts_query = false;
+		if ( ! empty( $attributes['displayPostContent'] ) && ! protection_is_disabled() ) {
+			$this->latest_posts_query = null;
+		}
+
+		try {
+			return render_block_core_latest_posts( $attributes );
+		} finally {
+			$this->latest_posts_query = $previous_query;
+		}
+	}
+
+	/**
+	 * Capture the first query started by the core Latest Posts renderer.
+	 *
+	 * @param \WP_Query $query Query being prepared.
+	 * @return void
+	 */
+	public function capture_latest_posts_query( $query ) {
+		if ( null === $this->latest_posts_query ) {
+			$this->latest_posts_query = $query;
+		}
+	}
+
+	/**
+	 * Remove posts whose bodies the viewer cannot see before the block reads them.
+	 *
+	 * @param \WP_Post[] $posts Query results.
+	 * @param \WP_Query  $query Query being filtered.
+	 * @return \WP_Post[]
+	 */
+	public function filter_latest_posts_query( $posts, $query ) {
+		if ( $query !== $this->latest_posts_query ) {
+			return $posts;
+		}
+
+		$visible_posts = [];
+		foreach ( $posts as $post ) {
+			if ( ! post_record_is_restricted( $post->ID ) ) {
+				$visible_posts[] = $post;
 			}
+		}
 
-			$latest_query = null;
-			$capture_query = static function ( $query ) use ( &$latest_query ) {
-				if ( null === $latest_query ) {
-					$latest_query = $query;
-				}
-			};
-			$filter_posts = static function ( $posts, $query ) use ( &$latest_query ) {
-				if ( $query !== $latest_query ) {
-					return $posts;
-				}
-
-				return array_values( array_filter( $posts, static function ( $post ) {
-					return ! \ContentControl\post_record_is_restricted( $post->ID );
-				} ) );
-			};
-
-			add_action( 'pre_get_posts', $capture_query, PHP_INT_MIN );
-			add_filter( 'the_posts', $filter_posts, PHP_INT_MAX, 2 );
-			try {
-				return render_block_core_latest_posts( $attributes );
-			} finally {
-				remove_action( 'pre_get_posts', $capture_query, PHP_INT_MIN );
-				remove_filter( 'the_posts', $filter_posts, PHP_INT_MAX );
-			}
-		};
+		return $visible_posts;
 	}
 
 	/**
