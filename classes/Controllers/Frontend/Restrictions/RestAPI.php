@@ -101,8 +101,51 @@ class RestAPI extends Controller {
 			return $result;
 		}
 
+		// REST embeds dispatch their own requests without changing the outer URL.
+		$intent = $this->get_post_read_intent( $request );
+		if ( null === $intent ) {
+			return $this->restrict_request( $result );
+		}
+
+		$previous_intent  = get_global( 'rest_intent' );
+		$previous_context = get_global( 'current_query_context' );
+		set_global( 'rest_intent', $intent );
+		\ContentControl\override_query_context( 'restapi' );
+		try {
+			return $this->restrict_request( $result );
+		} finally {
+			set_global( 'rest_intent', $previous_intent );
+			set_global( 'current_query_context', $previous_context );
+		}
+	}
+
+	/** Resolve a single WordPress post read from the request being dispatched. */
+	private function get_post_read_intent( $request ) {
+		if ( ! in_array( $request->get_method(), [ 'GET', 'HEAD' ], true ) || ! preg_match( '~^/wp/v2/([^/]+)/(\d+)/?$~i', $request->get_route(), $matches ) ) {
+			return null;
+		}
+
+		$post_id = (int) $matches[2];
+		if ( ! $post_id || 0 !== strcasecmp( untrailingslashit( $request->get_route() ), rest_get_route_for_post( $post_id ) ) ) {
+			return null;
+		}
+
+		return [
+			'type'   => 'post_type',
+			'name'   => sanitize_key( strtolower( $matches[1] ) ),
+			'id'     => $post_id,
+			'index'  => false,
+			'search' => false,
+		];
+	}
+
+	/** Apply the configured REST restriction to the current request intent. */
+	private function restrict_request( $result ) {
 		if ( content_is_restricted() ) {
 			$restriction = get_applicable_restriction();
+			if ( ! $restriction ) {
+				return $result;
+			}
 
 			/**
 			 * Fires when a post is restricted, but before the restriction is handled.
