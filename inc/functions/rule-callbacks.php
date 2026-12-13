@@ -87,7 +87,7 @@ function content_is_home_page() {
 
 		case 'restapi':
 			$page_id = 'page' === get_option( 'show_on_front' ) ? (int) get_option( 'page_on_front' ) : 0;
-			return $page_id > 0 && $page_id === get_rest_page_record_id();
+			return $page_id > 0 && get_rest_page_record_id() === $page_id;
 
 		// Check based on current post & context.
 		case 'main/posts':
@@ -133,7 +133,7 @@ function content_is_blog_index() {
 
 		case 'restapi':
 			$page_id = 'page' === get_option( 'show_on_front' ) ? (int) get_option( 'page_for_posts' ) : 0;
-			return $page_id > 0 && $page_id === get_rest_page_record_id();
+			return $page_id > 0 && get_rest_page_record_id() === $page_id;
 
 		// Check based on current post & context.
 		case 'main/posts':

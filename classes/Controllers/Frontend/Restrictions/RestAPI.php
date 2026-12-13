@@ -112,14 +112,19 @@ class RestAPI extends Controller {
 		set_global( 'rest_intent', $intent );
 		\ContentControl\override_query_context( 'restapi' );
 		try {
-			return $this->restrict_request( $result );
+			return $this->restrict_request( $result, $intent['id'] );
 		} finally {
 			set_global( 'rest_intent', $previous_intent );
 			set_global( 'current_query_context', $previous_context );
 		}
 	}
 
-	/** Resolve a single WordPress post read from the request being dispatched. */
+	/**
+	 * Resolve a single WordPress post read from the request being dispatched.
+	 *
+	 * @param \WP_REST_Request $request Current REST request.
+	 * @return array<string,mixed>|null
+	 */
 	private function get_post_read_intent( $request ) {
 		if ( ! in_array( $request->get_method(), [ 'GET', 'HEAD' ], true ) || ! preg_match( '~^/wp/v2/([^/]+)/(\d+)/?$~i', $request->get_route(), $matches ) ) {
 			return null;
@@ -139,10 +144,16 @@ class RestAPI extends Controller {
 		];
 	}
 
-	/** Apply the configured REST restriction to the current request intent. */
-	private function restrict_request( $result ) {
-		if ( content_is_restricted() ) {
-			$restriction = get_applicable_restriction();
+	/**
+	 * Apply the configured REST restriction to the current request intent.
+	 *
+	 * @param mixed    $result  Previous dispatch result.
+	 * @param int|null $post_id Embedded or directly requested post, if any.
+	 * @return mixed
+	 */
+	private function restrict_request( $result, $post_id = null ) {
+		if ( content_is_restricted( $post_id ) ) {
+			$restriction = get_applicable_restriction( $post_id );
 			if ( ! $restriction ) {
 				return $result;
 			}

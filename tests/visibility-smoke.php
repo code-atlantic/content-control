@@ -1,0 +1,57 @@
+<?php
+/**
+ * Run with wp eval-file tests/visibility-smoke.php on a disposable site with two published posts.
+ * All fixture changes are scoped to this CLI process.
+ *
+ * @package ContentControl
+ */
+
+defined( 'WP_CLI' ) && WP_CLI || exit;
+
+if ( wp_using_ext_object_cache() ) {
+	WP_CLI::error( 'Use a site without persistent object caching.' );
+}
+
+use ContentControl\Models\Restriction;
+use ContentControl\Controllers\Frontend\Restrictions\RestAPI;
+
+function cc_check_visibility( $condition, $label ) {
+	if ( ! $condition ) {
+		WP_CLI::error( $label );
+	}
+	WP_CLI::success( $label );
+}
+
+$records = get_posts( [ 'numberposts' => 2 ] );
+cc_check_visibility( 2 === count( $records ) && ! ContentControl\protection_is_disabled(), 'Two fixture posts and protection enabled' );
+[ $denied, $allowed ] = $records;
+$service = ContentControl\plugin( 'restrictions' );
+$service->restrictions = [
+	new class( $denied ) extends Restriction {
+		public function check_rules() {
+			return get_the_ID() === $this->id;
+		}
+
+		public function user_meets_requirements() {
+			return false;
+		}
+
+		public function get_setting( $key, $default_value = false ) {
+			return 'additionalQueryHandling' === $key ? 'filter_post_content' : $default_value;
+		}
+	},
+];
+
+$service->restrictions_by_id = [ $denied->ID => $service->restrictions[0] ];
+$controller = new RestAPI( ContentControl\plugin() );
+$outer_id   = get_the_ID();
+foreach ( [ $records, array_reverse( $records ) ] as $order ) {
+	$service->restriction_matches_cache = [];
+	foreach ( $order as $record ) {
+		$request = new WP_REST_Request( 'GET', rest_get_route_for_post( $record ) );
+		$result  = $controller->pre_dispatch( null, rest_get_server(), $request );
+		$blocked = is_wp_error( $result ) && 403 === $result->get_error_data()['status'];
+		cc_check_visibility( $record === $denied ? $blocked : null === $result, 'REST decision for ' . $record->ID );
+		cc_check_visibility( get_the_ID() === $outer_id, 'Outer post restored' );
+	}
+}
