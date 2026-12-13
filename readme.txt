@@ -6,7 +6,7 @@ Donate link: https://code-atlantic.com/donate/?utm_campaign=donations&utm_source
 Tags: membership, access control, members only, content restriction, maintenance mode
 Requires at least: 6.2
 Tested up to: 7.1
-Stable tag: 2.7.4
+Stable tag: 2.7.5
 Requires PHP: 7.4
 License: GPL-2.0-or-later
 
@@ -123,6 +123,16 @@ Bugs can be reported either in our support forum or we are happy to accept PRs o
 8. Restrict widgets as well.
 
 == Changelog ==
+
+= v2.7.5 - 12/13/2026 =
+
+* Security: Require permission to edit the current post before Divi Builder can bypass content restrictions.
+* Security: Limit the Elementor editing exemption to authorized theme builder and post editors.
+* Security: Apply static homepage and posts-page rules to the corresponding REST page records.
+* Security: Respect block visibility in automatically generated excerpts.
+* Security: Prevent Latest Posts previews from displaying restricted post content.
+* Security: Apply post restrictions to comments in REST reads and comment feeds.
+* Security: Apply REST restrictions to embedded post records.
 
 = v2.7.4 - 09/20/2026 =
 
