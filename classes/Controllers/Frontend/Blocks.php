@@ -30,6 +30,8 @@ class Blocks extends Controller {
 		}
 
 		add_action( 'wp_loaded', [ $this, 'register_block_attributes' ], 100 );
+		// An earlier filter returning an empty excerpt would cause core to regenerate
+		// it from the unfiltered post. Delegate to wp_trim_excerpt exactly once.
 		if ( remove_filter( 'get_the_excerpt', 'wp_trim_excerpt', 10 ) ) {
 			add_filter( 'get_the_excerpt', [ $this, 'trim_visible_excerpt' ], 10, 2 );
 		}
@@ -48,11 +50,10 @@ class Blocks extends Controller {
 	 */
 	public function trim_visible_excerpt( $excerpt, $post ) {
 		if ( '' === trim( $excerpt ) && $post instanceof \WP_Post && false !== strpos( $post->post_content, '"contentControls"' ) && ! protection_is_disabled() ) {
-			$blocks  = parse_blocks( $post->post_content );
-			$visible = $this->visible_excerpt_blocks( $blocks );
-			if ( $blocks !== $visible ) {
-				$post = clone $post;
-				$post->post_content = serialize_blocks( $visible );
+			$blocks = parse_blocks( $post->post_content );
+			if ( $this->prune_excerpt_blocks( $blocks ) ) {
+				$post               = clone $post;
+				$post->post_content = serialize_blocks( $blocks );
 			}
 		}
 
@@ -60,40 +61,30 @@ class Blocks extends Controller {
 	}
 
 	/**
-	 * Prune denied subtrees while keeping the surviving blocks aligned with their markup.
+	 * Replace hidden subtrees with empty markup, preserving innerContent slots.
 	 *
-	 * @param array $blocks Parsed blocks.
-	 * @return array
+	 * @param array<int,array<string,mixed>> $blocks Parsed blocks.
+	 * @return bool Whether the excerpt source changed.
 	 */
-	private function visible_excerpt_blocks( $blocks ) {
-		$visible = [];
+	private function prune_excerpt_blocks( &$blocks ) {
+		$changed = false;
 
-		foreach ( $blocks as $block ) {
-			if ( $this->should_hide_block( $block ) ) {
-				continue;
+		foreach ( $blocks as &$block ) {
+			if ( isset( $block['attrs']['contentControls'] ) && $this->should_hide_block( $block ) ) {
+				$block   = [
+					'blockName'    => null,
+					'attrs'        => [],
+					'innerBlocks'  => [],
+					'innerHTML'    => '',
+					'innerContent' => [],
+				];
+				$changed = true;
+			} elseif ( ! empty( $block['innerBlocks'] ) && $this->prune_excerpt_blocks( $block['innerBlocks'] ) ) {
+				$changed = true;
 			}
-
-			$children = $block['innerBlocks'];
-			$block['innerBlocks'] = [];
-			$markup = [];
-			$index = 0;
-			foreach ( $block['innerContent'] as $fragment ) {
-				if ( null !== $fragment ) {
-					$markup[] = $fragment;
-					continue;
-				}
-
-				$child = $this->visible_excerpt_blocks( [ $children[ $index++ ] ] );
-				if ( $child ) {
-					$block['innerBlocks'][] = $child[0];
-					$markup[] = null;
-				}
-			}
-			$block['innerContent'] = $markup;
-			$visible[] = $block;
 		}
 
-		return $visible;
+		return $changed;
 	}
 
 	/**

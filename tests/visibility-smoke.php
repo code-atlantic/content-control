@@ -96,3 +96,13 @@ $feed->comment_count = count( $comments );
 ( new ContentControl\Controllers\Frontend\Restrictions\Comments( ContentControl\plugin() ) )->restrict_comment_feed();
 cc_check_visibility( [ $comments[1] ] === $feed->comments && 1 === $feed->comment_count, 'Comment feed rows and count' );
 $feed->is_comment_feed = false;
+
+$sample = clone $allowed;
+$sample->post_excerpt = '';
+$hidden = '<!-- wp:group {"contentControls":{"enabled":true,"rules":{"user":{"userStatus":"logged_in"}}}} --><div><!-- wp:paragraph --><p>Hidden</p><!-- /wp:paragraph --></div><!-- /wp:group -->';
+$sample->post_content = $hidden;
+cc_check_visibility( '' === trim( get_the_excerpt( $sample ) ), 'Entirely hidden excerpt stays empty' );
+$sample->post_content = '<!-- wp:group --><div><!-- wp:paragraph --><p>Before</p><!-- /wp:paragraph -->' . $hidden . '<!-- wp:paragraph --><p>After</p><!-- /wp:paragraph --></div><!-- /wp:group -->';
+cc_check_visibility( 'Before After' === trim( get_the_excerpt( $sample ) ), 'Nested excerpt preserves siblings' );
+$sample->post_excerpt = 'Manual';
+cc_check_visibility( 'Manual' === get_the_excerpt( $sample ), 'Manual excerpt preserved' );
