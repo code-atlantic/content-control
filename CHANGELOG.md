@@ -4,6 +4,7 @@
 
 -   Security: Require permission to edit the current post before Divi Builder can bypass content restrictions.
 -   Security: Limit the Elementor editing exemption to authorized theme builder and post editors.
+-   Security: Apply static homepage and posts-page rules to the corresponding REST page records.
 
 ## v2.7.4 - 09/20/2026
 
