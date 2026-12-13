@@ -4,8 +4,8 @@
 
 ## v2.7.5 - 12/13/2026
 
--   Security: Require permission to edit the current post before Divi Builder can bypass content restrictions.
--   Security: Limit the Elementor editing exemption to authorized theme builder and post editors.
+-   Fix: On Divi sites, a builder preview URL could show content that visitors should see masked. Previewing unmasked content now requires permission to edit the post.
+-   Fix: Keep content masked in Elementor preview and theme builder requests unless the viewer has permission to use that editing view.
 -   Security: Apply static homepage and posts-page rules to the corresponding REST page records.
 -   Security: Respect block visibility in automatically generated excerpts.
 -   Security: Prevent Latest Posts previews from displaying restricted post content.
