@@ -141,6 +141,26 @@ function content_is_restricted( $content_id = null ) {
 }
 
 /**
+ * Evaluate restrictions for a post being displayed through another resource.
+ *
+ * @param int $post_id Post ID.
+ * @return bool
+ */
+function post_record_is_restricted( $post_id ) {
+	$previous = get_global( 'current_query_context' );
+	override_query_context( 'posts' );
+	try {
+		return content_is_restricted( $post_id );
+	} finally {
+		if ( null === $previous ) {
+			reset_query_context();
+		} else {
+			override_query_context( $previous );
+		}
+	}
+}
+
+/**
  * Get applicable restrictions for the given content.
  *
  * If $single is true, return the first applicable restriction. If false, return all applicable restrictions.

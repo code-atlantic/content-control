@@ -32,6 +32,50 @@ class QueryPosts extends Controller {
 		// We delay this until functions.php is loaded, so that users can use the content_control/query_filter_init_hook filter.
 		// The assumption is that most code should be registered by init 999999, so we'll use that as the default.
 		add_action( 'init', [ $this, 'register_hooks' ], 999999 );
+		add_action( 'wp_loaded', [ $this, 'protect_latest_posts' ] );
+	}
+
+	/**
+	 * Keep restricted records out of Latest Posts when it renders post previews.
+	 *
+	 * @return void
+	 */
+	public function protect_latest_posts() {
+		$block = \WP_Block_Type_Registry::get_instance()->get_registered( 'core/latest-posts' );
+		if ( ! $block || 'render_block_core_latest_posts' !== $block->render_callback ) {
+			return;
+		}
+
+		$block->render_callback = static function ( $attributes ) {
+			if ( empty( $attributes['displayPostContent'] ) || protection_is_disabled() ) {
+				return render_block_core_latest_posts( $attributes );
+			}
+
+			$latest_query = null;
+			$capture_query = static function ( $query ) use ( &$latest_query ) {
+				if ( null === $latest_query ) {
+					$latest_query = $query;
+				}
+			};
+			$filter_posts = static function ( $posts, $query ) use ( &$latest_query ) {
+				if ( $query !== $latest_query ) {
+					return $posts;
+				}
+
+				return array_values( array_filter( $posts, static function ( $post ) {
+					return ! \ContentControl\post_record_is_restricted( $post->ID );
+				} ) );
+			};
+
+			add_action( 'pre_get_posts', $capture_query, PHP_INT_MIN );
+			add_filter( 'the_posts', $filter_posts, PHP_INT_MAX, 2 );
+			try {
+				return render_block_core_latest_posts( $attributes );
+			} finally {
+				remove_action( 'pre_get_posts', $capture_query, PHP_INT_MIN );
+				remove_filter( 'the_posts', $filter_posts, PHP_INT_MAX );
+			}
+		};
 	}
 
 	/**
