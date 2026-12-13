@@ -80,3 +80,19 @@ foreach ( [ 'title', 'excerpt', 'full_post' ] as $mode ) {
 	cc_check_visibility( ( 'title' === $mode ) === $listed && false !== strpos( $html, esc_url( get_permalink( $allowed ) ) ), 'Latest Posts ' . $mode );
 	cc_check_visibility( in_array( $denied->ID, $nested_ids, true ), 'Nested query preserves normal handling' );
 }
+
+$comments = [];
+foreach ( [ $denied, $allowed, $denied ] as $record ) {
+	$comments[] = new WP_Comment( (object) [ 'comment_post_ID' => $record->ID ] );
+}
+$query = new WP_Comment_Query();
+cc_check_visibility( $comments === apply_filters( 'the_comments', $comments, $query ), 'Ordinary comments unchanged' );
+$query->query_vars = apply_filters( 'rest_comment_query', [], new WP_REST_Request( 'GET', '/wp/v2/comments' ) );
+cc_check_visibility( [ $comments[1] ] === apply_filters( 'the_comments', $comments, $query ), 'REST comments follow parent visibility' );
+$feed = ContentControl\get_main_wp_query();
+$feed->is_comment_feed = true;
+$feed->comments = $comments;
+$feed->comment_count = count( $comments );
+( new ContentControl\Controllers\Frontend\Restrictions\Comments( ContentControl\plugin() ) )->restrict_comment_feed();
+cc_check_visibility( [ $comments[1] ] === $feed->comments && 1 === $feed->comment_count, 'Comment feed rows and count' );
+$feed->is_comment_feed = false;

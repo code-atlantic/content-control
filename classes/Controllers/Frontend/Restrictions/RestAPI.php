@@ -13,7 +13,6 @@ use ContentControl\Base\Controller;
 use function ContentControl\content_is_restricted;
 use function ContentControl\protection_is_disabled;
 use function ContentControl\get_applicable_restriction;
-use function ContentControl\post_record_is_restricted;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -31,60 +30,6 @@ class RestAPI extends Controller {
 	 */
 	public function init() {
 		add_filter( 'rest_pre_dispatch', [ $this, 'pre_dispatch' ], 1, 3 );
-		add_filter( 'rest_request_before_callbacks', [ $this, 'restrict_comment_read' ], 10, 3 );
-		add_filter( 'rest_comment_query', [ $this, 'mark_comment_query' ] );
-		add_filter( 'the_comments', [ $this, 'restrict_comment_query' ], 10, 2 );
-		add_action( 'wp', [ $this, 'restrict_comment_feed' ] );
-	}
-
-	/** Deny single REST comment reads when the parent post is restricted. */
-	public function restrict_comment_read( $response, $handler, $request ) {
-		if ( null !== $response || ! in_array( $request->get_method(), [ 'GET', 'HEAD' ], true ) || protection_is_disabled() ) {
-			return $response;
-		}
-
-		if ( preg_match( '~^/wp/v2/comments/(\d+)/?$~i', $request->get_route(), $matches ) ) {
-			$comment = get_comment( (int) $matches[1] );
-			if ( $comment && post_record_is_restricted( (int) $comment->comment_post_ID ) ) {
-				return new \WP_Error( 'rest_forbidden', __( 'You do not have permission to do this.', 'content-control' ), [ 'status' => 403 ] );
-			}
-		}
-
-		return $response;
-	}
-
-	/** Identify core REST comment collections without affecting other queries. */
-	public function mark_comment_query( $args ) {
-		$args['content_control_rest_comments'] = true;
-		return $args;
-	}
-
-	/** Filter posts' comments out of REST collections when the posts are restricted. */
-	public function restrict_comment_query( $comments, $query ) {
-		return empty( $query->query_vars['content_control_rest_comments'] ) ? $comments : $this->filter_visible_comments( $comments );
-	}
-
-	/** Apply the same rule to WordPress's main comment feed. */
-	public function restrict_comment_feed( $wp ) {
-		$query = \ContentControl\get_main_wp_query();
-		if ( $query->is_comment_feed() && is_array( $query->comments ) ) {
-			$query->comments = $this->filter_visible_comments( $query->comments );
-			$query->comment_count = count( $query->comments );
-		}
-	}
-
-	/** Keep comments whose parent posts the current viewer can see. */
-	private function filter_visible_comments( $comments ) {
-		if ( protection_is_disabled() ) {
-			return $comments;
-		}
-
-		$denied = [];
-		return array_values( array_filter( $comments, static function ( $comment ) use ( &$denied ) {
-			$post_id = (int) $comment->comment_post_ID;
-			$denied[ $post_id ] = $denied[ $post_id ] ?? ( $post_id > 0 && post_record_is_restricted( $post_id ) );
-			return ! $denied[ $post_id ];
-		} ) );
 	}
 
 	/**
