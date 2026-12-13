@@ -106,3 +106,27 @@ $sample->post_content = '<!-- wp:group --><div><!-- wp:paragraph --><p>Before</p
 cc_check_visibility( 'Before After' === trim( get_the_excerpt( $sample ) ), 'Nested excerpt preserves siblings' );
 $sample->post_excerpt = 'Manual';
 cc_check_visibility( 'Manual' === get_the_excerpt( $sample ), 'Manual excerpt preserved' );
+
+// Simulate preview routing without requiring a builder installation.
+$editor_ids = get_users( [
+	'role'   => 'editor',
+	'fields' => 'ID',
+	'number' => 1,
+] );
+if ( $editor_ids ) {
+	$divi = new ContentControl\Controllers\Compatibility\Divi( ContentControl\plugin() );
+	$divi->init();
+	$_GET['et_fb'] = '1';
+	cc_check_visibility( ! $divi->protection_is_disabled( false ), 'Anonymous preview remains masked' );
+	wp_set_current_user( $editor_ids[0] );
+	cc_check_visibility( ! ContentControl\protection_is_disabled(), 'Unresolved editor preview remains masked' );
+	$feed->is_singular = true;
+	$feed->queried_object = $allowed;
+	$feed->queried_object_id = $allowed->ID;
+	cc_check_visibility( ContentControl\protection_is_disabled(), 'Editor preview after query resolution' );
+	wp_set_current_user( 0 );
+	cc_check_visibility( ! ContentControl\protection_is_disabled(), 'Preview exemption cleared on user change' );
+	unset( $_GET['et_fb'] );
+} else {
+	WP_CLI::warning( 'No editor available for preview checks.' );
+}

@@ -53,7 +53,7 @@ class Divi extends Controller {
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 
 		// Only an editor of the post being previewed may use the builder exemption.
-		if ( ( defined( 'REST_REQUEST' ) && REST_REQUEST ) || ! is_singular() ) {
+		if ( \ContentControl\is_rest() || ! is_singular() ) {
 			return false;
 		}
 

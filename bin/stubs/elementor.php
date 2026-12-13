@@ -35,9 +35,10 @@ class Preview {
 	/**
 	 * Check if the page builder is active.
 	 *
+	 * @param int $post_id Post being previewed.
 	 * @return boolean
 	 */
-	public function is_preview_mode() {
+	public function is_preview_mode( $post_id = 0 ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found -- Signature stub only.
 		return false;
 	}
 }

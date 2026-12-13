@@ -461,10 +461,18 @@ function request_for_user_is_excluded() {
  */
 function protection_is_disabled() {
 	static $protection_disabled;
+	static $previous_user;
+	static $previous_post;
 
-	if ( isset( $protection_disabled ) ) {
+	// A builder check can run before WordPress resolves the previewed post.
+	$user_id = get_current_user_id();
+	$post_id = $user_id && isset( $GLOBALS['wp_query'] ) && is_singular() ? get_queried_object_id() : 0;
+	if ( isset( $protection_disabled ) && $previous_user === $user_id && $previous_post === $post_id ) {
 		return $protection_disabled;
 	}
+
+	$previous_user = $user_id;
+	$previous_post = $post_id;
 
 	$protection_disabled = user_is_excluded() || request_is_excluded() || request_for_user_is_excluded();
 

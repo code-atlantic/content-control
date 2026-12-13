@@ -118,6 +118,6 @@ class Elementor extends Controller {
 		}
 
 		// Check if the page builder is active.
-		return $preview->is_preview_mode();
+		return $preview->is_preview_mode( $post_id );
 	}
 }
