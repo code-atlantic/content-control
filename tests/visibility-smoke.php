@@ -55,3 +55,28 @@ foreach ( [ $records, array_reverse( $records ) ] as $order ) {
 		cc_check_visibility( get_the_ID() === $outer_id, 'Outer post restored' );
 	}
 }
+
+$nested_ids = [];
+add_action( 'pre_get_posts', static function ( $query ) use ( &$nested_ids ) {
+	if ( ! $nested_ids && isset( $query->query['ignore_sticky_posts'] ) ) {
+		$nested_ids = wp_list_pluck( ( new WP_Query( [ 'posts_per_page' => 2 ] ) )->posts, 'ID' );
+	}
+} );
+
+foreach ( [ 'title', 'excerpt', 'full_post' ] as $mode ) {
+	$nested_ids = [];
+	$html = render_block( [
+		'blockName'    => 'core/latest-posts',
+		'attrs'        => [
+			'postsToShow'             => 2,
+			'displayPostContent'      => 'title' !== $mode,
+			'displayPostContentRadio' => $mode,
+		],
+		'innerBlocks'  => [],
+		'innerContent' => [],
+		'innerHTML'    => '',
+	] );
+	$listed = false !== strpos( $html, esc_url( get_permalink( $denied ) ) );
+	cc_check_visibility( ( 'title' === $mode ) === $listed && false !== strpos( $html, esc_url( get_permalink( $allowed ) ) ), 'Latest Posts ' . $mode );
+	cc_check_visibility( in_array( $denied->ID, $nested_ids, true ), 'Nested query preserves normal handling' );
+}
