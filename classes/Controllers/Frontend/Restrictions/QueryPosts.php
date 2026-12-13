@@ -150,7 +150,7 @@ class QueryPosts extends Controller {
 			$handling = $query->is_main_query() ? $restriction->get_setting( 'archiveHandling' ) : $restriction->get_setting( 'additionalQueryHandling' );
 
 			// Latest Posts reads raw post bodies without applying the_content.
-			if ( 'filter_post_content' === $handling && $query === ( \WP_Block_Supports::$block_to_render['content_control_query'] ?? null ) ) {
+			if ( 'filter_post_content' === $handling && ( \WP_Block_Supports::$block_to_render['content_control_query'] ?? null ) === $query ) {
 				$handling = 'hide';
 			}
 
