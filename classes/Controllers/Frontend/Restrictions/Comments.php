@@ -37,9 +37,9 @@ class Comments extends Controller {
 	/**
 	 * Deny single REST comment reads when the parent post is restricted.
 	 *
-	 * @param mixed            $response Previous response.
-	 * @param array            $handler  Route handler.
-	 * @param \WP_REST_Request $request  Comment request.
+	 * @param mixed                                 $response Previous response.
+	 * @param array<string,mixed>                   $handler  Route handler.
+	 * @param \WP_REST_Request<array<string,mixed>> $request  Comment request.
 	 * @return mixed
 	 */
 	public function restrict_comment_read( $response, $handler, $request ) {
@@ -60,8 +60,8 @@ class Comments extends Controller {
 	/**
 	 * Identify core REST comment collections without affecting other queries.
 	 *
-	 * @param array $args Query arguments.
-	 * @return array
+	 * @param array<string,mixed> $args Query arguments.
+	 * @return array<string,mixed>
 	 */
 	public function mark_comment_query( $args ) {
 		$args['content_control_rest_comments'] = true;
@@ -86,7 +86,7 @@ class Comments extends Controller {
 	 */
 	public function restrict_comment_feed() {
 		$query = \ContentControl\get_main_wp_query();
-		if ( $query->is_comment_feed() && is_array( $query->comments ) ) {
+		if ( $query && $query->is_comment_feed() && ! empty( $query->comments ) ) {
 			$query->comments      = $this->filter_visible_comments( $query->comments );
 			$query->comment_count = count( $query->comments );
 		}

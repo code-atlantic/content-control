@@ -67,7 +67,7 @@ class RestAPI extends Controller {
 	/**
 	 * Resolve a single WordPress post read from the request being dispatched.
 	 *
-	 * @param \WP_REST_Request $request Current REST request.
+	 * @param \WP_REST_Request<array<string,mixed>> $request Current REST request.
 	 * @return array<string,mixed>|null
 	 */
 	private function get_post_read_intent( $request ) {

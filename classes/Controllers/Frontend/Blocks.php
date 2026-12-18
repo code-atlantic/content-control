@@ -44,8 +44,8 @@ class Blocks extends Controller {
 	/**
 	 * Keep hidden block subtrees out of the source used by WordPress excerpts.
 	 *
-	 * @param string   $excerpt Existing excerpt.
-	 * @param \WP_Post $post Post being summarized.
+	 * @param string        $excerpt Existing excerpt.
+	 * @param \WP_Post|null $post Post being summarized, if available.
 	 * @return string
 	 */
 	public function trim_visible_excerpt( $excerpt, $post ) {
