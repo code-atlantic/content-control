@@ -12,18 +12,16 @@ To use this plugin, this repo can be downloaded as a zip and installed as-is as 
 
 ### Getting Set Up For Development
 
-#### Prerequisites
+Use Node.js 24 (at least 24.15), npm, and Composer. The PHP development tools require PHP 8.3 or later. From the repository root, run the following commands.
 
-In order to run our Gulp tasks, you will need Node.js and NPM installed. To do so, you can [follow the NPM documentation's guide](https://docs.npmjs.com/downloading-and-installing-node-js-and-npm).
-If you have not used NPM before, you can [refer to this beginner's guide to NPM](https://www.sitepoint.com/beginners-guide-node-package-manager/).
+```sh
+nvm use
+npm ci
+composer install
+npm run build
+```
 
-This plugin uses a series of [Gulp](https://gulpjs.com) tasks to clean and prepare builds. To get started, run `npm install` to get the necessary gulp dependencies.
-
-#### Gulp Tasks
-
-As normal, we have our gulp tasks in the gulpfile.js file.
-
-Task info coming soon....
+Run `npm start` to watch for asset changes. Run `npm run test:unit` for the JavaScript tests and `composer test:unit` for the PHP unit suite. Use a separate clean checkout for `npm run release:build` because that command installs production PHP dependencies only.
 
 ## Built With
 

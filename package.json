@@ -18,7 +18,7 @@
 		"url": "https://github.com/code-atlantic/content-control/issues"
 	},
 	"engines": {
-		"node": "^16"
+		"node": "^24.15.0"
 	},
 	"files": [
 		"assets/**/*",
@@ -56,13 +56,17 @@
 		"@code-atlantic/stylelint-config": "^1.2.0",
 		"@content-control/custom-templated-path-webpack-plugin": "file:./packages/custom-templated-path-webpack-plugin",
 		"@content-control/dependency-extraction-webpack-plugin": "file:./packages/dependency-extraction-webpack-plugin",
-		"@nrwl/nx-cloud": "^19.0.0",
+		"@nrwl/nx-cloud": "^19.1.5",
 		"@wordpress/prettier-config": "^3.4.0",
-		"@wordpress/scripts": "^26.18.0",
-		"nx": "16.10.0",
+		"@wordpress/scripts": "^38.0.1",
+		"nx": "24.1.1",
 		"path": "^0.12.7",
 		"prettier": "npm:wp-prettier@3.0.3",
-		"wp-pot-cli": "^1.5.0"
+		"react": "^18.3.1",
+		"react-dom": "^18.3.1",
+		"typescript": "^5.9.3",
+		"wp-pot-cli": "^1.5.0",
+		"vitest": "^5.0.0"
 	},
 	"scripts": {
 		"build": "wp-scripts build",
@@ -89,7 +93,7 @@
 		"start": "wp-scripts start",
 		"start:hot": "wp-scripts start --hot",
 		"test:e2e": "wp-scripts test-e2e",
-		"test:unit": "wp-scripts test-unit-js",
+		"test:unit": "vitest run --globals tests/unit",
 		"test": "echo \"Error: no test specified\" && exit 1",
 		"test:php": "npm run lint:php && npm run test:unit:php",
 		"test:php:watch": "npm run composer run-script test:watch",
@@ -110,5 +114,12 @@
 	"babel": {},
 	"workspaces": [
 		"./packages/*"
-	]
+	],
+	"overrides": {
+		"minimatch@>=7 <11.0.10": "^11.0.10",
+		"markdownlint-cli": {
+			"smol-toml": "^1.9.0",
+			"js-yaml": "^5.4.1"
+		}
+	}
 }

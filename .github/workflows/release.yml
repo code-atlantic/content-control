@@ -94,7 +94,7 @@ jobs:
                   coverage: none
             - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
               with:
-                  node-version: '16'
+                  node-version: '24'
                   cache: npm
             - run: npm ci
             - name: Validate and package
@@ -106,7 +106,7 @@ jobs:
               run: |
                   PREVIOUS_VERSION=$(git show "${{ needs.authorize.outputs.base_sha }}:package.json" | node -p "JSON.parse(require('fs').readFileSync(0, 'utf8')).version")
                   node bin/validate-release-version.js --version "${VERSION}" --previous-version "${PREVIOUS_VERSION}"
-                  npm run test:unit -- --runInBand tests/unit/bin/validate-release-version.test.js tests/unit/bin/verify-release-artifact.test.js
+                  npm run test:unit
                   npm run release:build
                   mv build content-control
                   zip -rq "content-control_v${VERSION}.zip" content-control
