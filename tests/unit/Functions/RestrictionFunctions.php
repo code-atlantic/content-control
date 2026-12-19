@@ -8,6 +8,7 @@
 namespace ContentControl\Tests\Functions;
 
 use Mockery;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Brain\Monkey\Filters;
 use Brain\Monkey\Functions;
 use ContentControl\Tests\PluginTestCase;
@@ -226,8 +227,8 @@ class RestrictionFunctions extends PluginTestCase {
 	 * Test user_meets_requirements().
 	 *
 	 * @covers \ContentControl\user_meets_requirements
-	 * @dataProvider userMeetsRequirementsProvider
 	 */
+	#[DataProvider( 'userMeetsRequirementsProvider' )]
 	public function test_user_meets_requirements( bool $expectedResult, array $args, array|null $stubs, string $message ) {
 		// Matching function defaults.
 		$args = array_merge( [
@@ -275,7 +276,7 @@ class RestrictionFunctions extends PluginTestCase {
 	 *
 	 * @return array[]
 	 */
-	public function userMeetsRequirementsProvider() {
+	public static function userMeetsRequirementsProvider() {
 		return [
 			// [ bool $expectedResult, array $args, array|null $stubs, string $message ].
 			// 1. Empty $user_status
@@ -467,6 +468,9 @@ class RestrictionFunctions extends PluginTestCase {
 	 * @covers \ContentControl\query_can_be_ignored
 	 */
 	public function test_query_can_be_ignored() {
+		Functions\when( 'post_type_exists' )->justReturn( true );
+		Functions\when( 'get_post_type_object' )->justReturn( (object) [ 'public' => true ] );
+
 		$matrix = [
 			// expected, ignore_restrictions, post_type.
 			'Expected that a query with ignore_restrictions = true returns true.' =>
@@ -546,11 +550,13 @@ class RestrictionFunctions extends PluginTestCase {
 	/**
 	 * Test query_can_be_ignored() filters.
 	 *
-	 * @dataProvider queryCanBeIgnoredProviderFilterProvider
-	 *
 	 * @covers \ContentControl\query_can_be_ignored
 	 */
+	#[DataProvider( 'queryCanBeIgnoredProviderFilterProvider' )]
 	public function test_query_can_be_ignored_filters( bool $expected, array $args, string $message ) {
+		Functions\when( 'post_type_exists' )->justReturn( true );
+		Functions\when( 'get_post_type_object' )->justReturn( (object) [ 'public' => true ] );
+
 		// Reset mocks.
 		$query = Mockery::mock( '\WP_Query' );
 		$query->shouldReceive( 'get' )->andReturnUsing( function ( $arg ) {
@@ -591,7 +597,7 @@ class RestrictionFunctions extends PluginTestCase {
 	 * - if filter returns true, should return true.
 	 * - if filter returns false, should return false.
 	 */
-	public function queryCanBeIgnoredProviderFilterProvider() {
+	public static function queryCanBeIgnoredProviderFilterProvider() {
 		return [
 			// [ bool $expectedResult, array $args, string $message ].
 			// 1. content_control/post_types_to_ignore

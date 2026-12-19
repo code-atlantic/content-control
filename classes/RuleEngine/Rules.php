@@ -97,11 +97,11 @@ class Rules {
 	/**
 	 * Check if rule is valid.
 	 *
-	 * @param array<string,mixed> $rule Rule to test.
+	 * @param mixed $rule Rule to test.
 	 * @return boolean
 	 */
 	public function is_rule_valid( $rule ) {
-		return ! empty( $rule );
+		return is_array( $rule ) && ! empty( $rule );
 	}
 
 	/**
