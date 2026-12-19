@@ -9,6 +9,7 @@
 namespace ContentControl\Controllers\Frontend;
 
 use ContentControl\Base\Controller;
+use ContentControl\Controllers\Frontend\Restrictions\Comments;
 use ContentControl\Controllers\Frontend\Restrictions\MainQuery;
 use ContentControl\Controllers\Frontend\Restrictions\QueryPosts;
 use ContentControl\Controllers\Frontend\Restrictions\PostContent;
@@ -29,6 +30,7 @@ class Restrictions extends Controller {
 	 */
 	public function init() {
 		$this->container->register_controllers( [
+			'Frontend\Restrictions\Comments'    => new Comments( $this->container ),
 			'Frontend\Restrictions\MainQuery'   => new MainQuery( $this->container ),
 			'Frontend\Restrictions\QueryPosts'  => new QueryPosts( $this->container ),
 			'Frontend\Restrictions\QueryTerms'  => new QueryTerms( $this->container ),

@@ -331,7 +331,11 @@ function reset_post_globals() {
 
 	$stored_post_id = pop_from_global( 'overloaded_posts' );
 	// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
-	$post = get_post( $stored_post_id );
+	$post = $stored_post_id ? get_post( $stored_post_id ) : null;
+	if ( ! $post ) {
+		return;
+	}
+
 	// Reset global post object.
 	setup_postdata( $post );
 }

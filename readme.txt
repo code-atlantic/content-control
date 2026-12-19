@@ -5,8 +5,8 @@ Author URI: https://contentcontrolplugin.com/?utm_campaign=plugin-info&utm_sourc
 Donate link: https://code-atlantic.com/donate/?utm_campaign=donations&utm_source=readme-header&utm_medium=plugin-ui&utm_content=donate-link
 Tags: membership, access control, members only, content restriction, maintenance mode
 Requires at least: 6.2
-Tested up to: 7.1
-Stable tag: 2.7.4
+Tested up to: 7.2
+Stable tag: 2.7.5
 Requires PHP: 7.4
 License: GPL-2.0-or-later
 
@@ -123,6 +123,16 @@ Bugs can be reported either in our support forum or we are happy to accept PRs o
 8. Restrict widgets as well.
 
 == Changelog ==
+
+= v2.7.5 - 12/13/2026 =
+
+* Fix: On Divi sites, a builder preview URL could show content that visitors should see masked. Previewing unmasked content now requires permission to edit the post.
+* Fix: Keep content masked in Elementor preview and theme builder requests unless the viewer has permission to use that editing view.
+* Security: Apply static homepage and posts-page rules to the corresponding REST page records.
+* Security: Respect block visibility in automatically generated excerpts.
+* Security: Prevent Latest Posts previews from displaying restricted post content.
+* Security: Apply post restrictions to comments in REST reads and comment feeds.
+* Security: Apply REST restrictions to embedded post records.
 
 = v2.7.4 - 09/20/2026 =
 

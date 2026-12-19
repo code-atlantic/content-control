@@ -30,10 +30,61 @@ class Blocks extends Controller {
 		}
 
 		add_action( 'wp_loaded', [ $this, 'register_block_attributes' ], 100 );
+		// An earlier filter returning an empty excerpt would cause core to regenerate
+		// it from the unfiltered post. Delegate to wp_trim_excerpt exactly once.
+		if ( remove_filter( 'get_the_excerpt', 'wp_trim_excerpt', 10 ) ) {
+			add_filter( 'get_the_excerpt', [ $this, 'trim_visible_excerpt' ], 10, 2 );
+		}
 		add_filter( 'pre_render_block', [ $this, 'pre_render_block' ], 999, 3 );
 		add_filter( 'render_block', [ $this, 'render_block' ], 10, 2 );
 		add_filter( 'content_control/should_hide_block', [ $this, 'block_user_rules' ], 10, 2 );
 		add_action( 'wp_print_styles', [ $this, 'print_block_styles' ] );
+	}
+
+	/**
+	 * Keep hidden block subtrees out of the source used by WordPress excerpts.
+	 *
+	 * @param string        $excerpt Existing excerpt.
+	 * @param \WP_Post|null $post Post being summarized, if available.
+	 * @return string
+	 */
+	public function trim_visible_excerpt( $excerpt, $post ) {
+		if ( '' === trim( $excerpt ) && $post instanceof \WP_Post && false !== strpos( $post->post_content, '"contentControls"' ) && ! protection_is_disabled() ) {
+			$blocks = parse_blocks( $post->post_content );
+			if ( $this->prune_excerpt_blocks( $blocks ) ) {
+				$post               = clone $post;
+				$post->post_content = serialize_blocks( $blocks );
+			}
+		}
+
+		return wp_trim_excerpt( $excerpt, $post );
+	}
+
+	/**
+	 * Replace hidden subtrees with empty markup, preserving innerContent slots.
+	 *
+	 * @param array<int,array<string,mixed>> $blocks Parsed blocks.
+	 * @return bool Whether the excerpt source changed.
+	 */
+	private function prune_excerpt_blocks( &$blocks ) {
+		$changed = false;
+
+		foreach ( $blocks as &$block ) {
+			if ( isset( $block['attrs']['contentControls'] ) && $this->should_hide_block( $block ) ) {
+				$block   = [
+					'blockName'    => null,
+					'attrs'        => [],
+					'innerBlocks'  => [],
+					'innerHTML'    => '',
+					'innerContent' => [],
+				];
+				$changed = true;
+			} elseif ( ! empty( $block['innerBlocks'] ) && $this->prune_excerpt_blocks( $block['innerBlocks'] ) ) {
+				$changed = true;
+			}
+		}
+
+		return $changed;
 	}
 
 	/**
