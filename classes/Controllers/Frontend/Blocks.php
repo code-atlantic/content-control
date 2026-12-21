@@ -10,6 +10,7 @@ namespace ContentControl\Controllers\Frontend;
 
 use ContentControl\Base\Controller;
 
+use function ContentControl\get_default_media_queries;
 use function ContentControl\protection_is_disabled;
 
 defined( 'ABSPATH' ) || exit;
@@ -30,10 +31,64 @@ class Blocks extends Controller {
 		}
 
 		add_action( 'wp_loaded', [ $this, 'register_block_attributes' ], 100 );
+
+		// Keep core's slot so priority-10 filters registered earlier still run
+		// after excerpt generation. Re-adding the callback would move it last.
+		$excerpt_hook = $GLOBALS['wp_filter']['get_the_excerpt'] ?? null;
+		if ( 'wp_trim_excerpt' === ( $excerpt_hook->callbacks[10]['wp_trim_excerpt']['function'] ?? null ) ) {
+			$excerpt_hook->callbacks[10]['wp_trim_excerpt']['function'] = [ $this, 'trim_visible_excerpt' ];
+		}
+
 		add_filter( 'pre_render_block', [ $this, 'pre_render_block' ], 999, 3 );
 		add_filter( 'render_block', [ $this, 'render_block' ], 10, 2 );
 		add_filter( 'content_control/should_hide_block', [ $this, 'block_user_rules' ], 10, 2 );
 		add_action( 'wp_print_styles', [ $this, 'print_block_styles' ] );
+	}
+
+	/**
+	 * Keep hidden block subtrees out of the source used by WordPress excerpts.
+	 *
+	 * @param string        $excerpt Existing excerpt.
+	 * @param \WP_Post|null $post Post being summarized, if available.
+	 * @return string
+	 */
+	public function trim_visible_excerpt( $excerpt, $post ) {
+		if ( '' === trim( $excerpt ) && $post instanceof \WP_Post && false !== strpos( $post->post_content, '"contentControls"' ) && ! protection_is_disabled() ) {
+			$blocks = parse_blocks( $post->post_content );
+			if ( $this->prune_excerpt_blocks( $blocks ) ) {
+				$post               = clone $post;
+				$post->post_content = serialize_blocks( $blocks );
+			}
+		}
+
+		return wp_trim_excerpt( $excerpt, $post );
+	}
+
+	/**
+	 * Replace hidden subtrees with empty markup, preserving innerContent slots.
+	 *
+	 * @param array<int,array<string,mixed>> $blocks Parsed blocks.
+	 * @return bool Whether the excerpt source changed.
+	 */
+	private function prune_excerpt_blocks( &$blocks ) {
+		$changed = false;
+
+		foreach ( $blocks as &$block ) {
+			if ( isset( $block['attrs']['contentControls'] ) && $this->should_hide_block( $block ) ) {
+				$block   = [
+					'blockName'    => null,
+					'attrs'        => [],
+					'innerBlocks'  => [],
+					'innerHTML'    => '',
+					'innerContent' => [],
+				];
+				$changed = true;
+			} elseif ( ! empty( $block['innerBlocks'] ) && $this->prune_excerpt_blocks( $block['innerBlocks'] ) ) {
+				$changed = true;
+			}
+		}
+
+		return $changed;
 	}
 
 	/**
@@ -294,26 +349,40 @@ class Blocks extends Controller {
 	 */
 	public function print_block_styles() {
 		$media_queries = $this->container->get_option( 'mediaQueries' );
+		$defaults      = get_default_media_queries();
 
-		if ( ! $media_queries ) {
-			$styles  = "@media (max-width: 480px) {\n\t.cc-hide-on-mobile {\n\t\tdisplay: none !important;\n\t}\n}\n";
-			$styles .= "@media (min-width: 481px) and (max-width: 991px) {\n\t.cc-hide-on-tablet {\n\t\tdisplay: none !important;\n\t}\n}\n";
-			$styles .= "@media (min-width: 992px) {\n\t.cc-hide-on-desktop {\n\t\tdisplay: none !important;\n\t}\n}";
-			$this->enqueue_block_styles( $styles );
-			return;
+		// Preserve the original boundaries for installations without device settings.
+		if ( ! is_array( $media_queries ) || empty( $media_queries ) ) {
+			$media_queries                    = [];
+			$defaults['mobile']['breakpoint'] = 480;
+			$defaults['tablet']['breakpoint'] = 991;
 		}
 
-		$mobile_breakpoint  = isset( $media_queries['mobile']['breakpoint'] ) ? absint( $media_queries['mobile']['breakpoint'] ) : 640;
-		$tablet_breakpoint  = isset( $media_queries['tablet']['breakpoint'] ) ? absint( $media_queries['tablet']['breakpoint'] ) : 920;
-		$desktop_breakpoint = isset( $media_queries['desktop']['breakpoint'] ) ? absint( $media_queries['desktop']['breakpoint'] ) : 1440;
+		// Desktop has no upper limit unless the site explicitly sets one.
+		$limits = [
+			'mobile'  => $defaults['mobile']['breakpoint'],
+			'tablet'  => $defaults['tablet']['breakpoint'],
+			'desktop' => 0,
+		];
+		foreach ( array_keys( $limits ) as $device ) {
+			$query = $media_queries[ $device ] ?? [];
+			if ( ! empty( $query['breakpoint'] ) && ( $query['override'] ?? true ) ) {
+				$limits[ $device ] = absint( $query['breakpoint'] );
+			}
+		}
 
-		$tablet_start  = $mobile_breakpoint + 1;
-		$desktop_start = $tablet_breakpoint + 1;
+		if ( ! $limits['mobile'] || $limits['tablet'] <= $limits['mobile'] ) {
+			$limits['mobile'] = $defaults['mobile']['breakpoint'];
+			$limits['tablet'] = $defaults['tablet']['breakpoint'];
+		}
 
-		$styles   = [];
-		$styles[] = sprintf( "@media (max-width: %dpx) {\n\t.cc-hide-on-mobile {\n\t\tdisplay: none !important;\n\t}\n}", $mobile_breakpoint );
-		$styles[] = sprintf( "@media (min-width: %dpx) and (max-width: %dpx) {\n\t.cc-hide-on-tablet {\n\t\tdisplay: none !important;\n\t}\n}", $tablet_start, $tablet_breakpoint );
-		$styles[] = sprintf( "@media (min-width: %dpx) and (max-width: %dpx) {\n\t.cc-hide-on-desktop {\n\t\tdisplay: none !important;\n\t}\n}", $desktop_start, $desktop_breakpoint );
+		// Strict lower bounds include fractional CSS pixels at non-integer zoom levels.
+		$desktop_max = $limits['desktop'] > $limits['tablet'] ? sprintf( ' and (max-width: %dpx)', $limits['desktop'] ) : '';
+		$styles      = [
+			sprintf( '@media (max-width: %dpx) { .cc-hide-on-mobile { display: none !important; } }', $limits['mobile'] ),
+			sprintf( '@media (width > %dpx) and (max-width: %dpx) { .cc-hide-on-tablet { display: none !important; } }', $limits['mobile'], $limits['tablet'] ),
+			sprintf( '@media (width > %dpx)%s { .cc-hide-on-desktop { display: none !important; } }', $limits['tablet'], $desktop_max ),
+		];
 
 		unset( $media_queries['mobile'], $media_queries['tablet'], $media_queries['desktop'] );
 

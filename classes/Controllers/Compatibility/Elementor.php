@@ -70,10 +70,18 @@ class Elementor extends Controller {
 	 * @return boolean
 	 */
 	public function elementor_builder_is_active() {
+		if ( ! is_user_logged_in() || \ContentControl\is_rest() ) {
+			return false;
+		}
+
+		global $pagenow;
+
 		// Check if this is the admin theme builder app.
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only routing check.
 		if (
 			is_admin() &&
+			'admin.php' === $pagenow &&
+			current_user_can( 'manage_options' ) &&
 			! empty( $_GET['page'] ) &&
 			is_string( $_GET['page'] ) &&
 			'elementor-app' === sanitize_key( wp_unslash( $_GET['page'] ) )
@@ -81,6 +89,11 @@ class Elementor extends Controller {
 			return true;
 		}
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
+
+		$post_id = is_singular() ? get_queried_object_id() : 0;
+		if ( ! $post_id || ! current_user_can( 'edit_post', $post_id ) ) {
+			return false;
+		}
 
 		if ( ! class_exists( '\Elementor\Plugin' ) || ! isset( \Elementor\Plugin::$instance ) ) {
 			return false;
@@ -105,6 +118,6 @@ class Elementor extends Controller {
 		}
 
 		// Check if the page builder is active.
-		return $preview->is_preview_mode();
+		return $preview->is_preview_mode( $post_id );
 	}
 }

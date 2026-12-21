@@ -41,11 +41,23 @@ class Divi extends Controller {
 	 */
 	public function protection_is_disabled( $protection_is_disabled ) {
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only builder-state check.
-		if ( isset( $_GET['et_fb'] ) && is_string( $_GET['et_fb'] ) && '' !== sanitize_text_field( wp_unslash( $_GET['et_fb'] ) ) ) {
-			return true;
+		if (
+			$protection_is_disabled ||
+			! is_user_logged_in() ||
+			! isset( $_GET['et_fb'] ) ||
+			! is_string( $_GET['et_fb'] ) ||
+			'' === sanitize_text_field( wp_unslash( $_GET['et_fb'] ) )
+		) {
+			return $protection_is_disabled;
 		}
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 
-		return $protection_is_disabled;
+		// Only an editor of the post being previewed may use the builder exemption.
+		if ( \ContentControl\is_rest() || ! is_singular() ) {
+			return false;
+		}
+
+		$post_id = get_queried_object_id();
+		return $post_id > 0 && current_user_can( 'edit_post', $post_id );
 	}
 }

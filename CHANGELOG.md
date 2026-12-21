@@ -4,6 +4,22 @@
 
 -   New: Choose what happens when a signed-in visitor cannot access content protected by Login & Back. New restrictions show a denial message by default. Existing redirects stay unchanged.
 
+## v2.7.6 - 12/20/2026
+
+-   Fix: Prevent a crash when plugins such as YITH WooCommerce Ajax Product Filter check widgets while WordPress is starting up.
+-   Fix: Restore page template rules on the front end and prevent dashboard crashes when loading templates in block themes.
+-   Fix: Prevent a blank Block Controls settings screen when blocks use formatted titles or descriptions.
+-   Fix: Keep the correct blocks visible at tablet and desktop screen widths when using device visibility rules.
+
+## v2.7.5 - 12/20/2026
+
+-   Security: Improved permission checks for Divi and Elementor builder previews to ensure content visibility rules remain active outside authorized editing sessions.
+-   Fix: Respect block visibility settings in automatically generated excerpts.
+-   Fix: Respect content visibility settings in Latest Posts block previews.
+-   Improvement: Extended REST API visibility rules to embedded post records.
+-   Improvement: Extended homepage and posts page visibility rules to their corresponding REST API records.
+-   Improvement: Extended post visibility rules to associated comments in REST API responses and comment feeds.
+
 ## v2.7.4 - 09/20/2026
 
 -   Maintenance: Removed legacy APIs deprecated since version 2.0.

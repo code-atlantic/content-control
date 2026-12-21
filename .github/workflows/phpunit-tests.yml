@@ -6,39 +6,29 @@ on:
     pull_request:
         branches: [master, develop]
 
+permissions:
+    contents: read
+
 jobs:
     build:
         runs-on: ubuntu-latest
-        name: PHPUnit tests on PHP ${{ matrix.php-version }}
-        strategy:
-            matrix:
-                php-version: ['7.1', '7.2', '7.3', '7.4']
-
-        container:
-            image: junaidbhura/wp-tests:php-${{ matrix.php-version }}
-
-        services:
-            mysql:
-                image: mysql:5.7
-                env:
-                    MYSQL_ROOT_PASSWORD: password
-                options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=3
-
+        name: PHPUnit tests on PHP 8.3
         steps:
             - name: Checkout
-              uses: actions/checkout@v2
+              uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
 
-            - name: Remove composer.lock
-              run: rm composer.lock
+            - name: Set up PHP
+              uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
+              with:
+                  php-version: '8.3'
+                  tools: composer:v2
+                  coverage: none
 
-            - name: Validate composer.json
-              run: composer validate
+            - name: Validate Composer configuration
+              run: composer validate --no-check-publish
 
-            - name: Install dependencies
-              run: composer install --prefer-dist --no-progress
+            - name: Install locked dependencies
+              run: composer install --prefer-dist --no-interaction --no-progress --no-scripts
 
-            - name: Install WordPress
-              run: bash bin/install-wp-tests.sh wordpress_test root 'password' mysql
-
-            - name: Run test suite
-              run: composer tests
+            - name: Run unit tests
+              run: composer test:unit

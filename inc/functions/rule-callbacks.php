@@ -85,6 +85,10 @@ function content_is_home_page() {
 
 			return $main_query->is_front_page();
 
+		case 'restapi':
+			$page_id = 'page' === get_option( 'show_on_front' ) ? (int) get_option( 'page_on_front' ) : 0;
+			return $page_id > 0 && get_rest_page_record_id() === $page_id;
+
 		// Check based on current post & context.
 		case 'main/posts':
 		case 'posts':
@@ -99,7 +103,6 @@ function content_is_home_page() {
 
 		// Catch all known contexts.
 		case 'terms':
-		case 'restapi':
 		case 'restapi/terms':
 		case 'unknown':
 		default:
@@ -108,7 +111,7 @@ function content_is_home_page() {
 }
 
 /**
- * Check if this is the home page.
+ * Check if this is the blog index.
  *
  * @uses current_query_context() To get the current query context.
  *
@@ -128,6 +131,10 @@ function content_is_blog_index() {
 
 			return $main_query->is_home();
 
+		case 'restapi':
+			$page_id = 'page' === get_option( 'show_on_front' ) ? (int) get_option( 'page_for_posts' ) : 0;
+			return $page_id > 0 && get_rest_page_record_id() === $page_id;
+
 		// Check based on current post & context.
 		case 'main/posts':
 		case 'posts':
@@ -141,13 +148,36 @@ function content_is_blog_index() {
 			return (int) $page_for_posts === (int) $post_id;
 
 		// Catch all known contexts.
-		case 'restapi':
 		case 'restapi/terms':
 		case 'terms':
 		case 'unknown':
 		default:
 			return false;
 	}
+}
+
+/**
+ * Identify the page requested directly or currently being prepared for REST output.
+ *
+ * @return int Page ID, or zero when the request does not identify a page.
+ */
+function get_rest_page_record_id() {
+	$intent = get_rest_api_intent();
+	if ( 'post_type' !== $intent['type'] || ! rest_intent_matches_post_type( 'page', $intent ) ) {
+		return 0;
+	}
+
+	if ( $intent['id'] > 0 ) {
+		return (int) $intent['id'];
+	}
+
+	// A collection is evaluated one record at a time, after route dispatch.
+	if ( doing_filter( 'rest_pre_dispatch' ) ) {
+		return 0;
+	}
+
+	global $post;
+	return $post instanceof \WP_Post && 'page' === $post->post_type ? $post->ID : 0;
 }
 
 /**
@@ -501,66 +531,48 @@ function content_is_ancestor_of_post() {
  * @since 2.5.0 Use explicit contexts.
  */
 function content_is_post_with_template() {
-
-	$context = current_query_context();
-
-	$selected = get_rule_option( 'selected', [] );
-
-	$page_template = '';
-
-	switch ( $context ) {
+	switch ( current_query_context() ) {
 		case 'main':
 		case 'main/blocks':
 			$main_query = get_main_wp_query();
-
-			$page_template = get_page_template_slug( $main_query->get_queried_object_id() );
+			if ( ! $main_query->is_singular( 'page' ) ) {
+				return false;
+			}
+			$page = $main_query->get_queried_object();
 			break;
 
 		case 'main/posts':
 		case 'posts':
 		case 'blocks':
 		case 'restapi/posts':
-			global $post;
-
-			$post_id = $post && is_a( $post, '\WP_Post' ) ? $post->ID : null;
-
-			if ( $post_id ) {
-				$page_template = get_page_template_slug( $post_id );
-			}
+			$page = $GLOBALS['post'] ?? null;
 			break;
 
 		case 'restapi':
 			$rest_intent = get_rest_api_intent();
-
-			if ( 'unknown' === $rest_intent['type'] ) {
+			if ( ! rest_intent_matches_post_type( 'page', $rest_intent ) || $rest_intent['id'] <= 0 ) {
 				return false;
 			}
-
-			$the_post = $rest_intent['id'] > 0 ? get_post( (int) $rest_intent['id'] ) : null;
-
-			if ( $the_post ) {
-				$page_template = get_page_template_slug( $the_post );
-			}
+			$page = get_post( (int) $rest_intent['id'] );
 			break;
 
-		// Catch all known contexts.
-		case 'restapi/terms':
-		case 'terms':
-		case 'unknown':
+		default:
 			return false;
 	}
+
+	if ( ! ( $page instanceof \WP_Post ) || 'page' !== $page->post_type ) {
+		return false;
+	}
+
+	$selected      = get_rule_option( 'selected', [] );
+	$page_template = get_page_template_slug( $page );
 
 	if ( empty( $selected ) ) {
 		return (bool) $page_template;
 	}
 
-	foreach ( $selected as $template ) {
-		if ( $template === $page_template ) {
-			return true;
-		}
-	}
-
-	return false;
+	// WordPress returns an empty slug for the editor's Default option.
+	return in_array( '' === $page_template ? 'default' : $page_template, $selected, true );
 }
 
 /**
