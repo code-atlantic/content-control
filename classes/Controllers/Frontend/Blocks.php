@@ -30,11 +30,14 @@ class Blocks extends Controller {
 		}
 
 		add_action( 'wp_loaded', [ $this, 'register_block_attributes' ], 100 );
-		// An earlier filter returning an empty excerpt would cause core to regenerate
-		// it from the unfiltered post. Delegate to wp_trim_excerpt exactly once.
-		if ( remove_filter( 'get_the_excerpt', 'wp_trim_excerpt', 10 ) ) {
-			add_filter( 'get_the_excerpt', [ $this, 'trim_visible_excerpt' ], 10, 2 );
+
+		// Keep core's slot so priority-10 filters registered earlier still run
+		// after excerpt generation. Re-adding the callback would move it last.
+		$excerpt_hook = $GLOBALS['wp_filter']['get_the_excerpt'] ?? null;
+		if ( 'wp_trim_excerpt' === ( $excerpt_hook->callbacks[10]['wp_trim_excerpt']['function'] ?? null ) ) {
+			$excerpt_hook->callbacks[10]['wp_trim_excerpt']['function'] = [ $this, 'trim_visible_excerpt' ];
 		}
+
 		add_filter( 'pre_render_block', [ $this, 'pre_render_block' ], 999, 3 );
 		add_filter( 'render_block', [ $this, 'render_block' ], 10, 2 );
 		add_filter( 'content_control/should_hide_block', [ $this, 'block_user_rules' ], 10, 2 );
