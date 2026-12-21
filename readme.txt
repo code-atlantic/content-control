@@ -126,13 +126,12 @@ Bugs can be reported either in our support forum or we are happy to accept PRs o
 
 = v2.7.5 - 12/20/2026 =
 
-* Fix: On Divi sites, a builder preview URL could show content that visitors should see masked. Previewing unmasked content now requires permission to edit the post.
-* Fix: Keep content masked in Elementor preview and theme builder requests unless the viewer has permission to use that editing view.
-* Security: Apply static homepage and posts-page rules to the corresponding REST page records.
-* Security: Respect block visibility in automatically generated excerpts.
-* Security: Prevent Latest Posts previews from displaying restricted post content.
-* Security: Apply post restrictions to comments in REST reads and comment feeds.
-* Security: Apply REST restrictions to embedded post records.
+* Security: Improved permission checks for Divi and Elementor builder previews to ensure content visibility rules remain active outside authorized editing sessions.
+* Fix: Respect block visibility settings in automatically generated excerpts.
+* Fix: Respect content visibility settings in Latest Posts block previews.
+* Improvement: Extended REST API visibility rules to embedded post records.
+* Improvement: Extended homepage and posts page visibility rules to their corresponding REST API records.
+* Improvement: Extended post visibility rules to associated comments in REST API responses and comment feeds.
 
 = v2.7.4 - 09/20/2026 =
 
