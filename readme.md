@@ -37,6 +37,25 @@ and WordPress.org, then a back-sync pull request is opened against `develop`.
 Metadata-only updates use a `wordpress-org/<topic>` pull request into `master`
 and may only change `readme.txt` and `.wordpress-org/`.
 
+### Rolling releases
+
+1. Wait for the release tests and publication gate to pass. Merge the release
+   PR into `master` using a maintainer account. Use a merge commit or squash
+   to keep the version change together. A merge made with the built-in
+   `GITHUB_TOKEN` will not trigger another push workflow.
+2. Check **Publish approved release PR** for the exact merge SHA. The workflow
+   matches the pushed commit to a merged PR and checks the source repository,
+   branch, merger permissions, version and tag before publishing. An unmatched
+   push publishes nothing. Metadata PRs go through a separate file allowlist.
+3. Confirm the GitHub release ZIP, WordPress.org tag and update availability.
+   Merge the back-sync PR into `develop` before starting the next release.
+
+If the merge was missed, run **Publish approved release PR** manually on
+`master` with the merged PR number while it is still the branch tip. Check
+which steps already completed before retrying. Never move an existing tag.
+Metadata-only retries use the `retry_approved_readme_assets_pr` repository
+dispatch event with `pull_request_number` in the client payload.
+
 ## Contributing
 
 Community made feature requests, patches, localizations, bug reports, and contributions are always welcome and are crucial to ensure Content Control continues to grow.

@@ -1,9 +1,10 @@
 name: Publish approved release PR
 
 on:
-    pull_request_target:
+    push:
         branches: [master]
-        types: [closed]
+    repository_dispatch:
+        types: [retry_approved_readme_assets_pr]
     workflow_dispatch:
         inputs:
             pull_request_number:
@@ -20,12 +21,69 @@ concurrency:
     cancel-in-progress: false
 
 jobs:
+    route:
+        name: Identify merged publication PR
+        if: github.ref == 'refs/heads/master' && !github.event.deleted
+        runs-on: ubuntu-latest
+        outputs:
+            kind: ${{ steps.route.outputs.kind }}
+            number: ${{ steps.route.outputs.number }}
+        steps:
+            - name: Match the exact master commit
+              id: route
+              uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+              env:
+                  RELEASE_PR: ${{ inputs.pull_request_number }}
+                  METADATA_PR: ${{ github.event.client_payload.pull_request_number }}
+              with:
+                  script: |
+                      const { owner, repo } = context.repo;
+                      function route(kind, number) {
+                        if (!Number.isSafeInteger(number) || number < 1) {
+                          return core.setFailed('A valid merged PR number is required.');
+                        }
+                        core.setOutput('kind', kind);
+                        core.setOutput('number', String(number));
+                      }
+                      if (context.eventName === 'workflow_dispatch') {
+                        return route('release', Number(process.env.RELEASE_PR));
+                      }
+                      if (context.eventName === 'repository_dispatch') {
+                        return route('metadata', Number(process.env.METADATA_PR));
+                      }
+                      if (context.eventName !== 'push') return;
+                      // GitHub can deliver the push before the PR association is indexed.
+                      for (const delay of [0, 2000, 5000, 10000]) {
+                        if (delay) await new Promise(resolve => setTimeout(resolve, delay));
+                        const pulls = await github.paginate(github.rest.repos.listPullRequestsAssociatedWithCommit, {
+                          owner, repo, commit_sha: context.sha, per_page: 100,
+                        });
+                        const merged = pulls.filter(pr => pr.merged_at && pr.base.ref === 'master' &&
+                          pr.merge_commit_sha === context.sha);
+                        if (merged.length > 1) return core.setFailed('Ambiguous master merge.');
+                        if (!merged.length) continue;
+                        const [pr] = merged;
+                        if (pr.head.repo?.full_name !== `${owner}/${repo}`) break;
+                        if (pr.head.ref.startsWith('release/')) return route('release', pr.number);
+                        if (pr.head.ref.startsWith('wordpress-org/')) return route('metadata', pr.number);
+                        break;
+                      }
+                      core.info('No matching publication PR for this commit.');
+
+    metadata:
+        needs: route
+        if: needs.route.outputs.kind == 'metadata'
+        uses: ./.github/workflows/deploy-readme-assets.yml
+        with:
+            pull_request_number: ${{ needs.route.outputs.number }}
+        secrets:
+            SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+            SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
+
     authorize:
         name: Authorize approved release PR
-        if: >-
-            github.event_name == 'workflow_dispatch' ||
-            (github.event.pull_request.merged == true &&
-             startsWith(github.event.pull_request.head.ref, 'release/'))
+        needs: route
+        if: needs.route.outputs.kind == 'release'
         runs-on: ubuntu-latest
         outputs:
             merge_sha: ${{ steps.auth.outputs.merge_sha }}
@@ -35,16 +93,16 @@ jobs:
         steps:
             - name: Verify merged PR authorization and immutable identity
               id: auth
+              env:
+                  RELEASE_PR: ${{ needs.route.outputs.number }}
               uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
               with:
                   script: |
                       const owner = context.repo.owner;
                       const repo = context.repo.repo;
-                      const number = context.eventName === 'workflow_dispatch'
-                        ? Number('${{ inputs.pull_request_number }}')
-                        : context.payload.pull_request.number;
-                      if (!Number.isSafeInteger(number) || number < 1) return core.setFailed('A valid merged PR is required.');
+                      const number = Number(process.env.RELEASE_PR);
                       const { data: pull } = await github.rest.pulls.get({ owner, repo, pull_number: number });
+                      if (pull.merge_commit_sha !== context.sha) return core.setFailed('PR does not match the master commit.');
                       if (!pull.merged || pull.base.ref !== 'master') return core.setFailed('Release PR must be merged into master.');
                       if (pull.head.repo?.full_name !== `${owner}/${repo}`) return core.setFailed('Release PR must be same-repository.');
                       const branch = pull.head.ref.match(/^release\/(\d+\.\d+\.\d+)$/);
@@ -56,7 +114,7 @@ jobs:
                       const { data: master } = await github.rest.repos.getBranch({ owner, repo, branch: 'master' });
                       if (master.commit.sha !== pull.merge_commit_sha) return core.setFailed('Release is stale; master has advanced.');
                       const version = branch[1];
-                      const { data: packageFile } = await github.rest.repos.getContent({ owner, repo, path: 'package.json', ref: 'master' });
+                      const { data: packageFile } = await github.rest.repos.getContent({ owner, repo, path: 'package.json', ref: context.sha });
                       const declared = JSON.parse(Buffer.from(packageFile.content, 'base64').toString('utf8')).version;
                       if (declared !== version) return core.setFailed(`master declares ${declared}; expected ${version}.`);
                       const tagName = `v${version}`;
@@ -68,7 +126,7 @@ jobs:
                       } catch (error) { if (error.status !== 404) throw error; }
                       if (tagged && tagged !== pull.merge_commit_sha) return core.setFailed(`Tag ${tagName} points elsewhere.`);
                       const { data: mergeCommit } = await github.rest.repos.getCommit({ owner, repo, ref: pull.merge_commit_sha });
-                      const baseSha = mergeCommit.parents?.[0]?.sha;
+                      const baseSha = context.eventName === 'push' ? context.payload.before : mergeCommit.parents?.[0]?.sha;
                       if (!baseSha) return core.setFailed('Release merge has no parent commit.');
                       core.setOutput('merge_sha', pull.merge_commit_sha);
                       core.setOutput('base_sha', baseSha);

@@ -1,27 +1,24 @@
 name: Sync approved readme/assets PR to WordPress.org
 
 on:
-    pull_request_target:
-        branches: [master]
-        types: [closed]
-    repository_dispatch:
-        types: [retry_approved_readme_assets_pr]
+    workflow_call:
+        inputs:
+            pull_request_number:
+                type: string
+                required: true
+        secrets:
+            SVN_USERNAME:
+                required: true
+            SVN_PASSWORD:
+                required: true
 
 permissions:
     contents: read
     pull-requests: read
 
-concurrency:
-    group: content-control-publication
-    cancel-in-progress: false
-
 jobs:
     authorize:
         name: Authorize approved readme/assets PR
-        if: >-
-            github.event_name == 'repository_dispatch' ||
-            (github.event.pull_request.merged == true &&
-             startsWith(github.event.pull_request.head.ref, 'wordpress-org/'))
         runs-on: ubuntu-latest
         outputs:
             should_sync: ${{ steps.authorize.outputs.should_sync }}
@@ -31,18 +28,19 @@ jobs:
               id: authorize
               uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
               env:
-                  RETRY_PULL_REQUEST_NUMBER: ${{ github.event.client_payload.pull_request_number }}
+                  METADATA_PR: ${{ inputs.pull_request_number }}
               with:
                   script: |
                       const owner = context.repo.owner;
                       const repo = context.repo.repo;
-                      const number = context.eventName === 'repository_dispatch'
-                        ? Number(process.env.RETRY_PULL_REQUEST_NUMBER)
-                        : context.payload.pull_request.number;
+                      const number = Number(process.env.METADATA_PR);
                       if (!Number.isSafeInteger(number) || number < 1) {
                         return core.setFailed('A valid merged readme/assets PR number is required.');
                       }
                       const { data: pull } = await github.rest.pulls.get({ owner, repo, pull_number: number });
+                      if (context.eventName === 'push' && pull.merge_commit_sha !== context.sha) {
+                        return core.setFailed('PR does not match the master commit.');
+                      }
                       core.setOutput('should_sync', 'false');
                       if (!pull.merged || pull.base.ref !== 'master') {
                         core.info('PR is not merged into master; nothing will be synced.');

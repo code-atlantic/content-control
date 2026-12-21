@@ -13,6 +13,22 @@ concurrency:
     cancel-in-progress: true
 
 jobs:
+    release-tests:
+        name: Release PHP unit tests
+        if: startsWith(github.head_ref, 'release/') && github.event.pull_request.head.repo.full_name == github.repository
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+              with:
+                  persist-credentials: false
+            - uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
+              with:
+                  php-version: '8.3'
+                  tools: composer:v2
+                  coverage: none
+            - run: composer install --prefer-dist --no-interaction --no-progress --no-scripts
+            - run: composer test:unit
+
     publication-gate:
         name: Publication Gate
         runs-on: ubuntu-latest
