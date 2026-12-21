@@ -5,8 +5,8 @@ Author URI: https://contentcontrolplugin.com/?utm_campaign=plugin-info&utm_sourc
 Donate link: https://code-atlantic.com/donate/?utm_campaign=donations&utm_source=readme-header&utm_medium=plugin-ui&utm_content=donate-link
 Tags: membership, access control, members only, content restriction, maintenance mode
 Requires at least: 6.2
-Tested up to: 7.1
-Stable tag: 2.7.4
+Tested up to: 7.2
+Stable tag: 2.7.5
 Requires PHP: 7.4
 License: GPL-2.0-or-later
 
@@ -123,6 +123,15 @@ Bugs can be reported either in our support forum or we are happy to accept PRs o
 8. Restrict widgets as well.
 
 == Changelog ==
+
+= v2.7.5 - 12/20/2026 =
+
+* Security: Improved permission checks for Divi and Elementor builder previews to ensure content visibility rules remain active outside authorized editing sessions.
+* Fix: Respect block visibility settings in automatically generated excerpts.
+* Fix: Respect content visibility settings in Latest Posts block previews.
+* Improvement: Extended REST API visibility rules to embedded post records.
+* Improvement: Extended homepage and posts page visibility rules to their corresponding REST API records.
+* Improvement: Extended post visibility rules to associated comments in REST API responses and comment feeds.
 
 = v2.7.4 - 09/20/2026 =
 

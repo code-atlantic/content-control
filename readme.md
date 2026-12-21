@@ -12,18 +12,16 @@ To use this plugin, this repo can be downloaded as a zip and installed as-is as 
 
 ### Getting Set Up For Development
 
-#### Prerequisites
+Use Node.js 24 (at least 24.15), npm, and Composer. The PHP development tools require PHP 8.3 or later. From the repository root, run the following commands.
 
-In order to run our Gulp tasks, you will need Node.js and NPM installed. To do so, you can [follow the NPM documentation's guide](https://docs.npmjs.com/downloading-and-installing-node-js-and-npm).
-If you have not used NPM before, you can [refer to this beginner's guide to NPM](https://www.sitepoint.com/beginners-guide-node-package-manager/).
+```sh
+nvm use
+npm ci
+composer install
+npm run build
+```
 
-This plugin uses a series of [Gulp](https://gulpjs.com) tasks to clean and prepare builds. To get started, run `npm install` to get the necessary gulp dependencies.
-
-#### Gulp Tasks
-
-As normal, we have our gulp tasks in the gulpfile.js file.
-
-Task info coming soon....
+Run `npm start` to watch for asset changes. Run `npm run test:unit` for the JavaScript tests and `composer test:unit` for the PHP unit suite. Use a separate clean checkout for `npm run release:build` because that command installs production PHP dependencies only.
 
 ## Built With
 
@@ -31,8 +29,32 @@ Task info coming soon....
 
 ## Deployment
 
-This is a WordPress plugin that is hosted on the WordPress.org SVN repo.
-There is not currently any automated deployment. Instead, once a release is published on GitHub, that release is manually uploaded to the SVN.
+This plugin publishes from a same-repository `release/X.Y.Z` pull request into
+`master`. The publication gate validates the proposed merge and builds a release
+candidate. After an authorized merge, one verified ZIP is published to GitHub
+and WordPress.org, then a back-sync pull request is opened against `develop`.
+
+Metadata-only updates use a `wordpress-org/<topic>` pull request into `master`
+and may only change `readme.txt` and `.wordpress-org/`.
+
+### Rolling releases
+
+1. Wait for the release tests and publication gate to pass. Merge the release
+   PR into `master` using a maintainer account. Use a merge commit or squash
+   to keep the version change together. A merge made with the built-in
+   `GITHUB_TOKEN` will not trigger another push workflow.
+2. Check **Publish approved release PR** for the exact merge SHA. The workflow
+   matches the pushed commit to a merged PR and checks the source repository,
+   branch, merger permissions, version and tag before publishing. An unmatched
+   push publishes nothing. Metadata PRs go through a separate file allowlist.
+3. Confirm the GitHub release ZIP, WordPress.org tag and update availability.
+   Merge the back-sync PR into `develop` before starting the next release.
+
+If the merge was missed, run **Publish approved release PR** manually on
+`master` with the merged PR number while it is still the branch tip. Check
+which steps already completed before retrying. Never move an existing tag.
+Metadata-only retries use the `retry_approved_readme_assets_pr` repository
+dispatch event with `pull_request_number` in the client payload.
 
 ## Contributing
 
@@ -52,7 +74,8 @@ Please Note: GitHub is not intended for support based questions. For those, plea
 
 -   Ensure you stick to the [WordPress Coding Standards](https://codex.wordpress.org/WordPress_Coding_Standards)
 -   When committing, reference your issue (if present) and include a note about the fix
--   Push the changes to your fork and submit a pull request to the 'master' branch of this repository
+-   Submit normal feature, fix, and maintenance pull requests to `develop`
+-   Reserve `master` for same-repository `release/X.Y.Z` and `wordpress-org/<topic>` publication pull requests
 -   We are trying to ensure that every function is documented well and follows the standards set by phpDoc going forward
 
 ## Versioning

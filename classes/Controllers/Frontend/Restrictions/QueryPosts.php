@@ -35,6 +35,21 @@ class QueryPosts extends Controller {
 	}
 
 	/**
+	 * Core starts the list query before rendering any post content. Keep its
+	 * identity on this render frame so nested queries retain their own policy.
+	 * WP_Block restores the parent frame after each dynamic block.
+	 *
+	 * @param \WP_Query $query Query about to run.
+	 * @return void
+	 */
+	public function capture_latest_posts_query( $query ) {
+		$block = \WP_Block_Supports::$block_to_render;
+		if ( 'core/latest-posts' === ( $block['blockName'] ?? null ) && ! empty( $block['attrs']['displayPostContent'] ) && ! isset( $block['content_control_query'] ) ) {
+			\WP_Block_Supports::$block_to_render['content_control_query'] = $query;
+		}
+	}
+
+	/**
 	 * Register hooks.
 	 *
 	 * @return void
@@ -77,6 +92,7 @@ class QueryPosts extends Controller {
 	 * @return void
 	 */
 	public function enable_query_filtering() {
+		add_action( 'pre_get_posts', [ $this, 'capture_latest_posts_query' ], PHP_INT_MIN );
 		add_filter( 'the_posts', [ $this, 'restrict_query_posts' ], 10, 2 );
 	}
 
@@ -132,6 +148,11 @@ class QueryPosts extends Controller {
 			do_action( 'content_control/restrict_archive_post', $restriction, $post_id );
 
 			$handling = $query->is_main_query() ? $restriction->get_setting( 'archiveHandling' ) : $restriction->get_setting( 'additionalQueryHandling' );
+
+			// Latest Posts reads raw post bodies without applying the_content.
+			if ( 'filter_post_content' === $handling && ( \WP_Block_Supports::$block_to_render['content_control_query'] ?? null ) === $query ) {
+				$handling = 'hide';
+			}
 
 			// If this is a search query and showInSearch is false, hide the post.
 			if ( $query->is_search() && false === $restriction->get_setting( 'showInSearch' ) ) {

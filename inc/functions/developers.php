@@ -141,6 +141,26 @@ function content_is_restricted( $content_id = null ) {
 }
 
 /**
+ * Evaluate restrictions for a post being displayed through another resource.
+ *
+ * @param int $post_id Post ID.
+ * @return bool
+ */
+function post_record_is_restricted( $post_id ) {
+	$previous = get_global( 'current_query_context' );
+	override_query_context( 'posts' );
+	try {
+		return content_is_restricted( $post_id );
+	} finally {
+		if ( null === $previous ) {
+			reset_query_context();
+		} else {
+			override_query_context( $previous );
+		}
+	}
+}
+
+/**
  * Get applicable restrictions for the given content.
  *
  * If $single is true, return the first applicable restriction. If false, return all applicable restrictions.
@@ -441,10 +461,18 @@ function request_for_user_is_excluded() {
  */
 function protection_is_disabled() {
 	static $protection_disabled;
+	static $previous_user;
+	static $previous_post;
 
-	if ( isset( $protection_disabled ) ) {
+	// A builder check can run before WordPress resolves the previewed post.
+	$user_id = get_current_user_id();
+	$post_id = $user_id && isset( $GLOBALS['wp_query'] ) && is_singular() ? get_queried_object_id() : 0;
+	if ( isset( $protection_disabled ) && $previous_user === $user_id && $previous_post === $post_id ) {
 		return $protection_disabled;
 	}
+
+	$previous_user = $user_id;
+	$previous_post = $post_id;
 
 	$protection_disabled = user_is_excluded() || request_is_excluded() || request_for_user_is_excluded();
 

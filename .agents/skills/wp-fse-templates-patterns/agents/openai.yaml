@@ -1,0 +1,4 @@
+interface:
+  display_name: "WordPress FSE Templates and Patterns"
+  short_description: "Ship editable plugin template defaults and patterns"
+  default_prompt: "Add or improve plugin-owned archive/single block templates and contextual patterns with Site Editor override support."

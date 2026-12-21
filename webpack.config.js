@@ -1,3 +1,4 @@
+const { ProvidePlugin } = require( 'webpack' );
 const path = require( 'path' );
 const CustomTemplatedPathPlugin = require( './packages/custom-templated-path-webpack-plugin' );
 const DependencyExtractionWebpackPlugin = require( './packages/dependency-extraction-webpack-plugin' );
@@ -72,6 +73,8 @@ const config = {
 			( plugin ) =>
 				plugin.constructor.name !== 'DependencyExtractionWebpackPlugin'
 		),
+		// Let dependency extraction register WordPress's React for classic JSX.
+		new ProvidePlugin( { React: 'react' } ),
 		new CustomTemplatedPathPlugin( {
 			modulename( outputPath, data ) {
 				const entryName = data.chunk.name;

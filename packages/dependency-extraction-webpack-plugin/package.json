@@ -17,7 +17,7 @@
 		"url": "https://github.com/code-atlantic/content-control/issues"
 	},
 	"engines": {
-		"node": "^16.13.1"
+		"node": ">=24.15.0"
 	},
 	"main": "src/index.js",
 	"dependencies": {

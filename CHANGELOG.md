@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## v2.7.5 - 12/20/2026
+
+-   Security: Improved permission checks for Divi and Elementor builder previews to ensure content visibility rules remain active outside authorized editing sessions.
+-   Fix: Respect block visibility settings in automatically generated excerpts.
+-   Fix: Respect content visibility settings in Latest Posts block previews.
+-   Improvement: Extended REST API visibility rules to embedded post records.
+-   Improvement: Extended homepage and posts page visibility rules to their corresponding REST API records.
+-   Improvement: Extended post visibility rules to associated comments in REST API responses and comment feeds.
+
 ## v2.7.4 - 09/20/2026
 
 -   Maintenance: Removed legacy APIs deprecated since version 2.0.

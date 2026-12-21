@@ -1,0 +1,4 @@
+interface:
+  display_name: "WordPress Contextual Blocks and Tokens"
+  short_description: "Expose canonical values in blocks and RichText"
+  default_prompt: "Implement canonical post values as contextual dynamic blocks and safe insertable RichText tokens."
