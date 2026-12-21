@@ -261,6 +261,11 @@ class MainQuery extends Controller {
 		$parts    = explode( '?', $url, 2 );
 		$parts[0] = untrailingslashit( $parts[0] );
 
-		return implode( '?', $parts );
+		// Compare decoded query values without changing the URL used for redirects.
+		// Parsing before re-encoding keeps literal plus signs distinct from spaces.
+		wp_parse_str( $parts[1] ?? '', $query );
+		ksort( $query );
+
+		return $parts[0] . ( $query ? '?' . http_build_query( $query, '', '&' ) : '' );
 	}
 }

@@ -83,6 +83,24 @@ foreach ( [ 'redirect', 'archiveRedirect' ] as $prefix ) {
 	$check( 302, home_url( '/upgrade/' ) );
 	$rule->settings['loginFallbackUrl'] = home_url( '/restricted?foo=other' );
 	$check( 302, 'foo=other' );
+
+	// A space can be encoded two ways. An encoded plus is a distinct value.
+	$_SERVER['QUERY_STRING']            = 's=hello+world';
+	$rule->settings['loginFallbackUrl'] = home_url( '/restricted?s=hello+world' );
+	$check( 403, 'Override Members only' );
+	$rule->settings['loginFallbackUrl'] = home_url( '/restricted?s=hello%20world' );
+	$check( 403, 'Override Members only' );
+	$rule->settings['loginFallbackUrl'] = home_url( '/restricted?s=hello%2Bworld' );
+	$check( 302, 's=hello%2Bworld' );
+	$_SERVER['QUERY_STRING'] = 's=hello%2bworld';
+	$check( 403, 'Override Members only' );
+
+	$_SERVER['QUERY_STRING']            = 's=one%26two&view=list';
+	$rule->settings['loginFallbackUrl'] = home_url( '/restricted?view=list&s=one%26two' );
+	$check( 403, 'Override Members only' );
+	$rule->settings['loginFallbackUrl'] = home_url( '/restricted?view=list&s=one&two' );
+	$check( 302, 's=one&two' );
+
 	$rule->settings['loginFallbackUrl'] = '/upgrade/';
 	$check( 302, '/upgrade/' );
 	$rule->settings['loginFallbackUrl'] = home_url( '/upgrade/' );
