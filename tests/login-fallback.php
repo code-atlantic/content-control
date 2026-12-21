@@ -1,0 +1,70 @@
+<?php
+/**
+ * Run with wp eval-file tests/login-fallback.php on a disposable site.
+ *
+ * @package ContentControl
+ */
+
+use ContentControl\Controllers\Frontend\Restrictions\MainQuery;
+use ContentControl\Models\Restriction;
+
+( defined( 'WP_CLI' ) && WP_CLI ) || exit;
+
+// Use a non-home request so redirecting to the homepage is a distinct action.
+global $wp;
+$wp->request = 'restricted';
+
+$controller = new class( ContentControl\plugin() ) extends MainQuery {
+	public function check_redirect( $restriction, $prefix ) {
+		$this->handle_redirect( $restriction, $prefix );
+	}
+};
+$rule       = new Restriction( get_post( 1 ) );
+
+add_filter( 'wp_redirect', function ( $url ) {
+	throw new RuntimeException( esc_url_raw( $url ), 302 );
+} );
+add_filter( 'wp_die_handler', function () {
+	return function ( $message, $title, $args ) {
+		throw new RuntimeException( esc_html( $message ), absint( $args['response'] ) );
+	};
+} );
+
+foreach ( [ 'redirect', 'archiveRedirect' ] as $prefix ) {
+	$rule->settings = ContentControl\get_default_restriction_settings();
+	$check          = function ( $code, $expected ) use ( $controller, $rule, $prefix ) {
+		try {
+			$controller->check_redirect( $rule, $prefix );
+		} catch ( RuntimeException $result ) {
+			if ( $code === $result->getCode() && false !== strpos( $result->getMessage(), $expected ) ) {
+				return;
+			}
+			throw $result;
+		}
+		throw new RuntimeException( 'Denied request continued.' );
+	};
+
+	wp_set_current_user( 1 );
+	$check( 302, 'wp-login.php' );
+	$rule->settings['loginFallback']   = 'message';
+	$rule->settings['overrideMessage'] = true;
+	$rule->message                     = 'Members only';
+	wp_set_current_user( 0 );
+	$check( 302, 'wp-login.php' );
+	wp_set_current_user( 1 );
+	$check( 403, 'Members only' );
+	$rule->settings['loginFallback'] = 'custom';
+	$check( 403, 'Members only' );
+	$rule->settings['loginFallbackUrl'] = ContentControl\get_current_page_url();
+	$check( 403, 'Members only' );
+	$rule->settings['loginFallbackUrl'] = '/upgrade/';
+	$check( 302, '/upgrade/' );
+	$rule->settings['loginFallbackUrl'] = home_url( '/upgrade/' );
+	$check( 302, '/upgrade/' );
+	$rule->settings['loginFallback'] = 'home';
+	$check( 302, home_url() );
+	$rule->settings[ $prefix . 'Type' ] = 'custom';
+	$rule->settings[ $prefix . 'Url' ]  = home_url( '/original/' );
+	$check( 302, '/original/' );
+}
+WP_CLI::success( 'Single and archive login fallbacks passed.' );

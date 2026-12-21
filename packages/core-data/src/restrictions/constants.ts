@@ -52,6 +52,8 @@ export const restrictionDefaults: Restriction = {
 		protectionMethod: 'redirect',
 		redirectType: 'login',
 		redirectUrl: '',
+		loginFallback: 'message',
+		loginFallbackUrl: '',
 		replacementType: 'message',
 		replacementPage: undefined,
 		archiveHandling: 'filter_post_content',

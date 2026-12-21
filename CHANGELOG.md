@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+-   New: Choose what happens when a signed-in visitor cannot access content protected by Login & Back. New restrictions show a denial message by default. Existing redirects stay unchanged.
+
 ## v2.7.4 - 09/20/2026
 
 -   Maintenance: Removed legacy APIs deprecated since version 2.0.
