@@ -223,13 +223,16 @@ class MainQuery extends Controller {
 		}
 
 		// A missing or self-referencing destination must still deny the request.
-		if ( 0 === strpos( $target, '//' ) ) {
+		$current_url = \ContentControl\get_current_page_url();
+		if ( 0 === strpos( $target, '?' ) ) {
+			$target = explode( '?', $current_url, 2 )[0] . $target;
+		} elseif ( 0 === strpos( $target, '//' ) ) {
 			$target = set_url_scheme( $target, wp_parse_url( home_url(), PHP_URL_SCHEME ) );
 		} elseif ( 0 === strpos( $target, '/' ) ) {
 			$target = \WP_Http::make_absolute_url( $target, home_url() );
 		}
 		$destination = $this->redirect_location( $target );
-		if ( $destination && $destination !== $this->redirect_location( \ContentControl\get_current_page_url() ) ) {
+		if ( $destination && $destination !== $this->redirect_location( $current_url ) ) {
 			redirect( $fallback, $target );
 			return;
 		}

@@ -84,6 +84,16 @@ foreach ( [ 'redirect', 'archiveRedirect' ] as $prefix ) {
 	$rule->settings['loginFallbackUrl'] = home_url( '/restricted?foo=other' );
 	$check( 302, 'foo=other' );
 
+	// Query-only destinations replace the query on the current path.
+	$rule->settings['loginFallbackUrl'] = '?foo=bar';
+	$check( 403, 'Override Members only' );
+	$rule->settings['loginFallbackUrl'] = '?view=upgrade#plans';
+	$check( 302, home_url( '/restricted/?view=upgrade#plans' ) );
+	$_SERVER['QUERY_STRING'] = 'view=upgrade';
+	$check( 403, 'Override Members only' );
+	$rule->settings['loginFallbackUrl'] = '#plans';
+	$check( 403, 'Override Members only' );
+
 	// A space can be encoded two ways. An encoded plus is a distinct value.
 	$_SERVER['QUERY_STRING']            = 's=hello+world';
 	$rule->settings['loginFallbackUrl'] = home_url( '/restricted?s=hello+world' );
