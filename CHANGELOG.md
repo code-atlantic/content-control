@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+-   Fix: Prevent a crash when plugins such as YITH WooCommerce Ajax Product Filter check widgets before WordPress finishes loading.
+
 ## v2.7.5 - 12/20/2026
 
 -   Security: Improved permission checks for Divi and Elementor builder previews to ensure content visibility rules remain active outside authorized editing sessions.
