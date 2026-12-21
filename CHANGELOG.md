@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+-   Fix: Prevent a crash when plugins such as YITH WooCommerce Ajax Product Filter check widgets before WordPress finishes loading.
+-   Fix: Restore page template rules on the frontend and prevent repeated template queries from exhausting memory in the block theme dashboard.
+-   Fix: Keep Block Controls settings usable when a block provides a formatted title or description instead of plain text.
+-   Fix: Prevent mobile, tablet and desktop blocks from disappearing together at certain screen widths.
+
 ## v2.7.5 - 12/20/2026
 
 -   Security: Improved permission checks for Divi and Elementor builder previews to ensure content visibility rules remain active outside authorized editing sessions.

@@ -136,6 +136,12 @@ class Rules {
 	public function get_block_editor_rules() {
 		$rules = $this->get_rules();
 
+		// Looking up block templates runs post queries. Wait until the rule
+		// registry is complete so those queries cannot restart registration.
+		if ( isset( $rules['content_is_page_with_template']['fields']['selected']['options'] ) && is_admin() ) {
+			$rules['content_is_page_with_template']['fields']['selected']['options'] += wp_get_theme()->get_page_templates();
+		}
+
 		/**
 		 * Filter the rules.
 		 *
@@ -441,23 +447,19 @@ class Rules {
 			}
 
 			if ( 'page' === $name ) {
-				$templates = is_admin() ? wp_get_theme()->get_page_templates() : [];
-
-				if ( ! empty( $templates ) ) {
-					$type_rules[ "content_is_{$name}_with_template" ] = [
-						'name'     => "content_is_{$name}_with_template",
-						/* translators: %s: Post type singular name */
-						'label'    => sprintf( __( 'A %s With Template', 'content-control' ), $post_type->labels->singular_name ),
-						'fields'   => [
-							'selected' => [
-								'type'     => 'tokenselect',
-								'multiple' => true,
-								'options'  => array_merge( [ 'default' => __( 'Default', 'content-control' ) ], $templates ),
-							],
+				$type_rules[ "content_is_{$name}_with_template" ] = [
+					'name'     => "content_is_{$name}_with_template",
+					/* translators: %s: Post type singular name */
+					'label'    => sprintf( __( 'A %s With Template', 'content-control' ), $post_type->labels->singular_name ),
+					'fields'   => [
+						'selected' => [
+							'type'     => 'tokenselect',
+							'multiple' => true,
+							'options'  => [ 'default' => __( 'Default', 'content-control' ) ],
 						],
-						'callback' => '\ContentControl\Rules\content_is_post_with_template',
-					];
-				}
+					],
+					'callback' => '\ContentControl\Rules\content_is_post_with_template',
+				];
 			}
 
 			foreach ( $type_rules as $rule ) {
