@@ -2,10 +2,12 @@
 
 ## Unreleased
 
--   Fix: Prevent a crash when plugins such as YITH WooCommerce Ajax Product Filter check widgets before WordPress finishes loading.
--   Fix: Restore page template rules on the frontend and prevent repeated template queries from exhausting memory in the block theme dashboard.
--   Fix: Keep Block Controls settings usable when a block provides a formatted title or description instead of plain text.
--   Fix: Prevent mobile, tablet and desktop blocks from disappearing together at certain screen widths.
+## v2.7.6 - 12/20/2026
+
+-   Fix: Prevent a crash when plugins such as YITH WooCommerce Ajax Product Filter check widgets while WordPress is starting up.
+-   Fix: Restore page template rules on the front end and prevent dashboard crashes when loading templates in block themes.
+-   Fix: Prevent a blank Block Controls settings screen when blocks use formatted titles or descriptions.
+-   Fix: Keep the correct blocks visible at tablet and desktop screen widths when using device visibility rules.
 
 ## v2.7.5 - 12/20/2026
 
