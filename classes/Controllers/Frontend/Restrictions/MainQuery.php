@@ -226,8 +226,8 @@ class MainQuery extends Controller {
 		if ( 0 === strpos( $target, '/' ) && 0 !== strpos( $target, '//' ) ) {
 			$target = \WP_Http::make_absolute_url( $target, home_url() );
 		}
-		$destination = explode( '#', $target, 2 )[0];
-		if ( $destination && untrailingslashit( $destination ) !== untrailingslashit( \ContentControl\get_current_page_url() ) ) {
+		$destination = $this->redirect_location( $target );
+		if ( $destination && $destination !== $this->redirect_location( \ContentControl\get_current_page_url() ) ) {
 			redirect( $fallback, $target );
 			return;
 		}
@@ -237,10 +237,27 @@ class MainQuery extends Controller {
 			$message = \ContentControl\get_default_denial_message();
 		}
 
+		// Render message shortcodes without appending a post excerpt to the denial page.
+		$message = do_shortcode( (string) $message );
+
 		wp_die(
 			wp_kses_post( $message ?: __( 'This content is restricted.', 'content-control' ) ),
 			esc_html__( 'Restricted content', 'content-control' ),
 			[ 'response' => 403 ]
 		);
+	}
+
+	/**
+	 * Ignore fragments and trailing path slashes while preserving query values.
+	 *
+	 * @param string $url URL to compare.
+	 * @return string
+	 */
+	private function redirect_location( $url ) {
+		$url      = explode( '#', $url, 2 )[0];
+		$parts    = explode( '?', $url, 2 );
+		$parts[0] = untrailingslashit( $parts[0] );
+
+		return implode( '?', $parts );
 	}
 }

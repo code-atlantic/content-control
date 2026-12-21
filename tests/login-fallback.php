@@ -30,6 +30,14 @@ add_filter( 'wp_die_handler', function () {
 	};
 } );
 
+add_shortcode( 'cc_test_members', function () {
+	return 'Members only';
+} );
+
+add_filter( 'content_control/get_option', function ( $value, $key ) {
+	return 'defaultDenialMessage' === $key ? 'Default [cc_test_members]' : $value;
+}, 10, 2 );
+
 foreach ( [ 'redirect', 'archiveRedirect' ] as $prefix ) {
 	$rule->settings = ContentControl\get_default_restriction_settings();
 	$check          = function ( $code, $expected ) use ( $controller, $rule, $prefix ) {
@@ -46,17 +54,23 @@ foreach ( [ 'redirect', 'archiveRedirect' ] as $prefix ) {
 
 	wp_set_current_user( 1 );
 	$check( 302, 'wp-login.php' );
-	$rule->settings['loginFallback']   = 'message';
+	$rule->settings['loginFallback'] = 'message';
+	$check( 403, 'Default Members only' );
 	$rule->settings['overrideMessage'] = true;
-	$rule->message                     = 'Members only';
+	$rule->message                     = 'Override [cc_test_members]';
 	wp_set_current_user( 0 );
 	$check( 302, 'wp-login.php' );
 	wp_set_current_user( 1 );
-	$check( 403, 'Members only' );
+	$check( 403, 'Override Members only' );
 	$rule->settings['loginFallback'] = 'custom';
-	$check( 403, 'Members only' );
+	$check( 403, 'Override Members only' );
 	$rule->settings['loginFallbackUrl'] = ContentControl\get_current_page_url();
-	$check( 403, 'Members only' );
+	$check( 403, 'Override Members only' );
+	$_SERVER['QUERY_STRING']            = 'foo=bar';
+	$rule->settings['loginFallbackUrl'] = home_url( '/restricted?foo=bar#section' );
+	$check( 403, 'Override Members only' );
+	$rule->settings['loginFallbackUrl'] = home_url( '/restricted?foo=other' );
+	$check( 302, 'foo=other' );
 	$rule->settings['loginFallbackUrl'] = '/upgrade/';
 	$check( 302, '/upgrade/' );
 	$rule->settings['loginFallbackUrl'] = home_url( '/upgrade/' );
