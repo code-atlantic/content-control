@@ -124,7 +124,7 @@ Bugs can be reported either in our support forum or we are happy to accept PRs o
 
 == Changelog ==
 
-= v2.7.5 - 12/13/2026 =
+= v2.7.5 - 12/20/2026 =
 
 * Fix: On Divi sites, a builder preview URL could show content that visitors should see masked. Previewing unmasked content now requires permission to edit the post.
 * Fix: Keep content masked in Elementor preview and theme builder requests unless the viewer has permission to use that editing view.
