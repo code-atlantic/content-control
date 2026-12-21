@@ -31,8 +31,7 @@ function is_func_disabled( $func ) {
  *
  * Case #1: After WP_REST_Request initialisation
  * Case #2: Support "plain" permalink settings and check if `rest_route` starts with `/`
- * Case #3: It can happen that WP_Rewrite is not yet initialized,
- *          so do this (wp-settings.php)
+ * Case #3: Defer URL detection until WordPress initializes rewrite rules.
  * Case #4: URL Path begins with wp-json/ (your REST prefix)
  *          Also supports WP installations in subfolders
  *
@@ -57,6 +56,12 @@ function is_rest() {
 				return true;
 		}
 
+		// Early widget lookups can run before WP_Rewrite exists. Leave the
+		// cache unset so a later request check can resolve pretty permalinks.
+		if ( ! isset( $GLOBALS['wp_rewrite'] ) ) {
+			return null;
+		}
+
 		// (#4)
 		$rest_url    = wp_parse_url( trailingslashit( rest_url() ) );
 		$current_url = wp_parse_url( add_query_arg( [] ) );
@@ -77,7 +82,7 @@ function is_rest() {
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 	} )();
 
-	return $is_rest;
+	return $is_rest ?? false;
 }
 
 /**
