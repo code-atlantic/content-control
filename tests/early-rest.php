@@ -16,9 +16,12 @@ WP_CLI::add_wp_hook( 'plugins_loaded', function () {
 	if ( apply_filters( 'sidebars_widgets', $widgets ) !== $widgets ) {
 		WP_CLI::error( 'Early widget discovery changed the sidebar.' );
 	}
-
-	$_SERVER['REQUEST_URI'] = '/wp-json/wp/v2/posts';
 }, 999 );
+
+// Set the request after rewrite initialization, before plugins cache REST detection.
+WP_CLI::add_wp_hook( 'setup_theme', function () {
+	$_SERVER['REQUEST_URI'] = wp_parse_url( rest_url( 'wp/v2/posts' ), PHP_URL_PATH );
+}, 0 );
 
 WP_CLI::add_command( 'cc-test-early-rest', function () {
 	if ( ! ContentControl\is_rest() ) {

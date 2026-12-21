@@ -1,6 +1,6 @@
 <?php
 /**
- * Run with wp eval-file tests/template-rules.php on a disposable site with a page.
+ * Run with wp eval-file tests/template-rules.php on a disposable site with a published page and post.
  *
  * @package ContentControl
  */
@@ -9,32 +9,43 @@
 
 use ContentControl\Models\RuleEngine\Rule;
 
-$page_query = new WP_Query( [
-	'post_type'      => 'page',
-	'posts_per_page' => 1,
-] );
-if ( ! $page_query->have_posts() || is_admin() ) {
-	WP_CLI::error( 'Run outside wp-admin with a published page.' );
+if ( is_admin() ) {
+	WP_CLI::error( 'Run outside wp-admin.' );
 }
 
-$page_query->the_post();
 ContentControl\override_query_context( 'posts' );
 
-add_filter( 'get_post_metadata', function ( $value, $object_id, $key ) {
-	return '_wp_page_template' === $key ? 'custom.php' : $value;
+$slug = '';
+add_filter( 'get_post_metadata', function ( $value, $object_id, $key ) use ( &$slug ) {
+	return '_wp_page_template' === $key ? $slug : $value;
 }, 10, 3 );
 
-foreach ( [
-	'custom.php' => true,
-	'other.php'  => false,
-] as $template => $expected ) {
-	$rule = new Rule( [
-		'name'    => 'content_is_page_with_template',
-		'options' => [ 'selected' => [ $template ] ],
+foreach ( [ 'page', 'post' ] as $fixture_type ) {
+	$query = new WP_Query( [
+		'post_type'      => $fixture_type,
+		'posts_per_page' => 1,
 	] );
-	if ( $rule->check_rule() !== $expected ) {
-		WP_CLI::error( "Incorrect template rule result for $template." );
+	if ( ! $query->have_posts() ) {
+		WP_CLI::error( "Missing published $fixture_type." );
+	}
+	$query->the_post();
+
+	foreach ( [ '', 'default', 'custom.php' ] as $slug ) {
+		foreach ( [ 'default', 'custom.php', 'other.php' ] as $template ) {
+			$expected = 'page' === $fixture_type && ( $slug ?: 'default' ) === $template;
+			$rule     = new Rule( [
+				'name'    => 'content_is_page_with_template',
+				'options' => [ 'selected' => [ $template ] ],
+			] );
+			if ( $rule->check_rule() !== $expected ) {
+				WP_CLI::error( "Incorrect $template match for $fixture_type with template '$slug'.", false );
+				$failed = true;
+			}
+		}
 	}
 }
 
-WP_CLI::success( 'Page template rules match only the selected template outside wp-admin.' );
+if ( ! empty( $failed ) ) {
+	WP_CLI::halt( 1 );
+}
+WP_CLI::success( 'Only pages using the selected default or custom template match.' );

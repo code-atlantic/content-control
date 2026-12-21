@@ -531,66 +531,48 @@ function content_is_ancestor_of_post() {
  * @since 2.5.0 Use explicit contexts.
  */
 function content_is_post_with_template() {
-
-	$context = current_query_context();
-
-	$selected = get_rule_option( 'selected', [] );
-
-	$page_template = '';
-
-	switch ( $context ) {
+	switch ( current_query_context() ) {
 		case 'main':
 		case 'main/blocks':
 			$main_query = get_main_wp_query();
-
-			$page_template = get_page_template_slug( $main_query->get_queried_object_id() );
+			if ( ! $main_query->is_singular( 'page' ) ) {
+				return false;
+			}
+			$page = $main_query->get_queried_object();
 			break;
 
 		case 'main/posts':
 		case 'posts':
 		case 'blocks':
 		case 'restapi/posts':
-			global $post;
-
-			$post_id = $post && is_a( $post, '\WP_Post' ) ? $post->ID : null;
-
-			if ( $post_id ) {
-				$page_template = get_page_template_slug( $post_id );
-			}
+			$page = $GLOBALS['post'] ?? null;
 			break;
 
 		case 'restapi':
 			$rest_intent = get_rest_api_intent();
-
-			if ( 'unknown' === $rest_intent['type'] ) {
+			if ( ! rest_intent_matches_post_type( 'page', $rest_intent ) || $rest_intent['id'] <= 0 ) {
 				return false;
 			}
-
-			$the_post = $rest_intent['id'] > 0 ? get_post( (int) $rest_intent['id'] ) : null;
-
-			if ( $the_post ) {
-				$page_template = get_page_template_slug( $the_post );
-			}
+			$page = get_post( (int) $rest_intent['id'] );
 			break;
 
-		// Catch all known contexts.
-		case 'restapi/terms':
-		case 'terms':
-		case 'unknown':
+		default:
 			return false;
 	}
+
+	if ( ! ( $page instanceof \WP_Post ) || 'page' !== $page->post_type ) {
+		return false;
+	}
+
+	$selected      = get_rule_option( 'selected', [] );
+	$page_template = get_page_template_slug( $page );
 
 	if ( empty( $selected ) ) {
 		return (bool) $page_template;
 	}
 
-	foreach ( $selected as $template ) {
-		if ( $template === $page_template ) {
-			return true;
-		}
-	}
-
-	return false;
+	// WordPress returns an empty slug for the editor's Default option.
+	return in_array( '' === $page_template ? 'default' : $page_template, $selected, true );
 }
 
 /**
