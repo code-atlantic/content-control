@@ -223,7 +223,9 @@ class MainQuery extends Controller {
 		}
 
 		// A missing or self-referencing destination must still deny the request.
-		if ( 0 === strpos( $target, '/' ) && 0 !== strpos( $target, '//' ) ) {
+		if ( 0 === strpos( $target, '//' ) ) {
+			$target = set_url_scheme( $target, wp_parse_url( home_url(), PHP_URL_SCHEME ) );
+		} elseif ( 0 === strpos( $target, '/' ) ) {
 			$target = \WP_Http::make_absolute_url( $target, home_url() );
 		}
 		$destination = $this->redirect_location( $target );

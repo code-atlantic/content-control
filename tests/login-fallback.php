@@ -23,7 +23,7 @@ $rule       = new Restriction( get_post( 1 ) );
 
 add_filter( 'wp_redirect', function ( $url ) {
 	throw new RuntimeException( esc_url_raw( $url ), 302 );
-} );
+}, 1 );
 add_filter( 'wp_die_handler', function () {
 	return function ( $message, $title, $args ) {
 		if ( false === strpos( $message, '<form><input name="upgrade"></form>' ) ) {
@@ -75,6 +75,12 @@ foreach ( [ 'redirect', 'archiveRedirect' ] as $prefix ) {
 	$_SERVER['QUERY_STRING']            = 'foo=bar';
 	$rule->settings['loginFallbackUrl'] = home_url( '/restricted?foo=bar#section' );
 	$check( 403, 'Override Members only' );
+	$rule->settings['loginFallbackUrl'] = home_url( '/restricted?foo=bar#section', 'relative' );
+	$check( 403, 'Override Members only' );
+	$rule->settings['loginFallbackUrl'] = preg_replace( '#^https?:#', '', home_url( '/restricted?foo=bar#section' ) );
+	$check( 403, 'Override Members only' );
+	$rule->settings['loginFallbackUrl'] = preg_replace( '#^https?:#', '', home_url( '/upgrade/' ) );
+	$check( 302, home_url( '/upgrade/' ) );
 	$rule->settings['loginFallbackUrl'] = home_url( '/restricted?foo=other' );
 	$check( 302, 'foo=other' );
 	$rule->settings['loginFallbackUrl'] = '/upgrade/';
