@@ -51,6 +51,7 @@
 		"@content-control/widget-editor": "file:./packages/widget-editor"
 	},
 	"devDependencies": {
+		"@babel/plugin-transform-react-jsx": "^7.29.17",
 		"@code-atlantic/browserslist-config": "^1.0.1",
 		"@code-atlantic/eslint-plugin": "^1.2.1",
 		"@code-atlantic/stylelint-config": "^1.2.0",
@@ -65,8 +66,9 @@
 		"react": "^18.3.1",
 		"react-dom": "^18.3.1",
 		"typescript": "^5.9.3",
-		"wp-pot-cli": "^1.5.0",
-		"vitest": "^5.0.0"
+		"vitest": "^5.0.0",
+		"webpack": "^5.114.1",
+		"wp-pot-cli": "^1.5.0"
 	},
 	"scripts": {
 		"build": "wp-scripts build",
