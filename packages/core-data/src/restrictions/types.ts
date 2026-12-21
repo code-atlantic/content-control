@@ -52,6 +52,8 @@ export interface RestrictionSettings {
 	protectionMethod: 'redirect' | 'replace' | string;
 	redirectType: 'login' | 'home' | 'custom';
 	redirectUrl: string;
+	loginFallback?: 'message' | 'home' | 'custom' | 'login';
+	loginFallbackUrl?: string;
 	replacementType: 'page' | 'message' | 'wp_block' | string;
 	replacementPage?: number;
 	archiveHandling:

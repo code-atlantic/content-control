@@ -76,6 +76,9 @@ function get_default_restriction_settings() {
 		'userRoles'               => [],
 		'protectionMethod'        => 'redirect',
 		'redirectType'            => 'login',
+		// Preserve Login & Back for restrictions saved before the editor offered a fallback.
+		'loginFallback'           => 'login',
+		'loginFallbackUrl'        => '',
 		'redirectUrl'             => '',
 		'replacementType'         => 'message',
 		'replacementPage'         => 0,

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+-   New: Choose what happens when a signed-in visitor cannot access content protected by Login & Back. New restrictions show a denial message by default. Existing redirects stay unchanged.
+
 ## v2.7.6 - 12/20/2026
 
 -   Fix: Prevent a crash when plugins such as YITH WooCommerce Ajax Product Filter check widgets while WordPress is starting up.
