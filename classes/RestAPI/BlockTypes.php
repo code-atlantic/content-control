@@ -70,10 +70,36 @@ class BlockTypes extends WP_REST_Controller {
 		$block_types = get_block_types();
 
 		if ( $block_types ) {
-			return new WP_REST_Response( $block_types, 200 );
+			return new WP_REST_Response( $this->prepare_block_types( $block_types ), 200 );
 		} else {
 			return new WP_Error( '404', __( 'Something went wrong, the block types could not be found.', 'content-control' ), [ 'status' => 404 ] );
 		}
+	}
+
+	/**
+	 * Serialized React elements from the editor are not renderable or searchable
+	 * as text. Normalize cached entries as well as newly scanned blocks.
+	 *
+	 * @param array<int,array<string,mixed>> $blocks Known block types.
+	 * @return array<int,array<string,mixed>>
+	 */
+	private function prepare_block_types( $blocks ) {
+		$prepared = [];
+
+		foreach ( $blocks as $block ) {
+			if ( empty( $block['name'] ) || ! is_string( $block['name'] ) ) {
+				continue;
+			}
+
+			$block['title']       = is_string( $block['title'] ?? null ) ? $block['title'] : $block['name'];
+			$block['description'] = is_string( $block['description'] ?? null ) ? $block['description'] : '';
+			$block['category']    = is_string( $block['category'] ?? null ) ? $block['category'] : '';
+			$block['keywords']    = is_array( $block['keywords'] ?? null ) ? array_values( array_filter( $block['keywords'], 'is_string' ) ) : [];
+
+			$prepared[] = $block;
+		}
+
+		return $prepared;
 	}
 
 	/**
@@ -112,7 +138,7 @@ class BlockTypes extends WP_REST_Controller {
 		$new_block_types = get_block_types();
 
 		if ( $new_block_types ) {
-			return new WP_REST_Response( $new_block_types, 200 );
+			return new WP_REST_Response( $this->prepare_block_types( $new_block_types ), 200 );
 		} else {
 			return new WP_Error( '404', $error_message, [ 'status' => 404 ] );
 		}
