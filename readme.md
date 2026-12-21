@@ -4,6 +4,12 @@ Content Control is a lightweight and powerful plugin that allows you to take com
 
 Feel free to browse the code and make suggestions/requests. Thanks!
 
+## Login & Back
+
+In the restriction editor, choose **Protection → Redirect → Login & Back** to send guests to sign in and return to the requested page. Under **When the visitor is already logged in**, choose what happens if their account still doesn't meet the rule. The choice applies to both individual pages and archives using Login & Back in that restriction.
+
+New restrictions show the denial message on a 403 page. You can override the message, send visitors to the home page or a custom URL, or keep redirecting to login so they can switch accounts. Choose a destination those visitors can view. Existing restrictions keep their login redirect until you change it.
+
 ## Getting Started
 
 ### Downloading And Using As A Plugin
