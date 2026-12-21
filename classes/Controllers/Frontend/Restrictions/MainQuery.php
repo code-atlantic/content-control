@@ -237,11 +237,12 @@ class MainQuery extends Controller {
 			$message = \ContentControl\get_default_denial_message();
 		}
 
-		// Render message shortcodes without appending a post excerpt to the denial page.
-		$message = do_shortcode( (string) $message );
+		// Sanitize saved HTML before expanding shortcodes so their form controls survive.
+		$message = do_shortcode( wp_kses_post( (string) $message ) );
 
 		wp_die(
-			wp_kses_post( $message ?: __( 'This content is restricted.', 'content-control' ) ),
+			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Registered shortcodes render their own HTML.
+			$message ?: esc_html__( 'This content is restricted.', 'content-control' ),
 			esc_html__( 'Restricted content', 'content-control' ),
 			[ 'response' => 403 ]
 		);

@@ -26,16 +26,22 @@ add_filter( 'wp_redirect', function ( $url ) {
 } );
 add_filter( 'wp_die_handler', function () {
 	return function ( $message, $title, $args ) {
+		if ( false === strpos( $message, '<form><input name="upgrade"></form>' ) ) {
+			throw new RuntimeException( 'Shortcode form was stripped.' );
+		}
+		if ( false !== strpos( $message, '<input name="raw">' ) ) {
+			throw new RuntimeException( 'Unfiltered input in saved denial message.' );
+		}
 		throw new RuntimeException( esc_html( $message ), absint( $args['response'] ) );
 	};
 } );
 
 add_shortcode( 'cc_test_members', function () {
-	return 'Members only';
+	return 'Members only<form><input name="upgrade"></form>';
 } );
 
 add_filter( 'content_control/get_option', function ( $value, $key ) {
-	return 'defaultDenialMessage' === $key ? 'Default [cc_test_members]' : $value;
+	return 'defaultDenialMessage' === $key ? 'Default [cc_test_members]<input name="raw">' : $value;
 }, 10, 2 );
 
 foreach ( [ 'redirect', 'archiveRedirect' ] as $prefix ) {
@@ -57,7 +63,7 @@ foreach ( [ 'redirect', 'archiveRedirect' ] as $prefix ) {
 	$rule->settings['loginFallback'] = 'message';
 	$check( 403, 'Default Members only' );
 	$rule->settings['overrideMessage'] = true;
-	$rule->message                     = 'Override [cc_test_members]';
+	$rule->message                     = 'Override [cc_test_members]<input name="raw">';
 	wp_set_current_user( 0 );
 	$check( 302, 'wp-login.php' );
 	wp_set_current_user( 1 );
