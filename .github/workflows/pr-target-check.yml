@@ -1,7 +1,7 @@
 name: PR target check
 
 on:
-    pull_request_target:
+    pull_request:
         types: [opened, reopened, edited, synchronize]
         branches: [master]
 
@@ -21,7 +21,7 @@ jobs:
                   script: |
                       const pull = context.payload.pull_request;
                       if (pull.head.repo?.full_name !== `${context.repo.owner}/${context.repo.repo}`) {
-                        return 'retarget';
+                        return core.setFailed('Please target develop for fork contributions.');
                       }
                       if (/^release\/[0-9]+\.[0-9]+\.[0-9]+$/.test(pull.head.ref)) {
                         return 'allow';

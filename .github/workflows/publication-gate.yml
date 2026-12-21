@@ -13,6 +13,22 @@ concurrency:
     cancel-in-progress: true
 
 jobs:
+    release-tests:
+        name: Release PHP unit tests
+        if: startsWith(github.head_ref, 'release/') && github.event.pull_request.head.repo.full_name == github.repository
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+              with:
+                  persist-credentials: false
+            - uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
+              with:
+                  php-version: '8.3'
+                  tools: composer:v2
+                  coverage: none
+            - run: composer install --prefer-dist --no-interaction --no-progress --no-scripts
+            - run: composer test:unit
+
     publication-gate:
         name: Publication Gate
         runs-on: ubuntu-latest
@@ -81,7 +97,7 @@ jobs:
               if: steps.publication.outputs.type == 'release'
               uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
               with:
-                  node-version: '16'
+                  node-version: '24'
                   cache: npm
 
             - name: Install release dependencies
@@ -98,7 +114,7 @@ jobs:
               run: |
                   PREVIOUS_VERSION=$(git show "${BASE_SHA}:package.json" | node -p "JSON.parse(require('fs').readFileSync(0, 'utf8')).version")
                   node bin/validate-release-version.js --version "${VERSION}" --previous-version "${PREVIOUS_VERSION}"
-                  npm run test:unit -- --runInBand tests/unit/bin/validate-release-version.test.js tests/unit/bin/verify-release-artifact.test.js
+                  npm run test:unit
                   npm run release:build
                   mv build content-control
                   zip -rq "content-control_v${VERSION}.zip" content-control

@@ -1,6 +1,5 @@
 const fs = require( 'fs' );
 const path = require( 'path' );
-const glob = require( 'glob' );
 
 const projectRoot = path.join( __dirname, '..' ); // Parent directory of 'bin'
 const buildPath = path.join( projectRoot, 'build' );
@@ -37,7 +36,7 @@ function copyFiles( source, target ) {
 // Process each pattern in the 'files' array
 packageJSON.files.forEach( ( pattern ) => {
 	// Use glob to resolve the file paths, relative to the project root
-	const files = glob.sync( path.join( projectRoot, pattern ) );
+	const files = fs.globSync( path.join( projectRoot, pattern ) );
 
 	files.forEach( ( file ) => {
 		// Define the destination path

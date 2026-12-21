@@ -30,10 +30,64 @@ class Blocks extends Controller {
 		}
 
 		add_action( 'wp_loaded', [ $this, 'register_block_attributes' ], 100 );
+
+		// Keep core's slot so priority-10 filters registered earlier still run
+		// after excerpt generation. Re-adding the callback would move it last.
+		$excerpt_hook = $GLOBALS['wp_filter']['get_the_excerpt'] ?? null;
+		if ( 'wp_trim_excerpt' === ( $excerpt_hook->callbacks[10]['wp_trim_excerpt']['function'] ?? null ) ) {
+			$excerpt_hook->callbacks[10]['wp_trim_excerpt']['function'] = [ $this, 'trim_visible_excerpt' ];
+		}
+
 		add_filter( 'pre_render_block', [ $this, 'pre_render_block' ], 999, 3 );
 		add_filter( 'render_block', [ $this, 'render_block' ], 10, 2 );
 		add_filter( 'content_control/should_hide_block', [ $this, 'block_user_rules' ], 10, 2 );
 		add_action( 'wp_print_styles', [ $this, 'print_block_styles' ] );
+	}
+
+	/**
+	 * Keep hidden block subtrees out of the source used by WordPress excerpts.
+	 *
+	 * @param string        $excerpt Existing excerpt.
+	 * @param \WP_Post|null $post Post being summarized, if available.
+	 * @return string
+	 */
+	public function trim_visible_excerpt( $excerpt, $post ) {
+		if ( '' === trim( $excerpt ) && $post instanceof \WP_Post && false !== strpos( $post->post_content, '"contentControls"' ) && ! protection_is_disabled() ) {
+			$blocks = parse_blocks( $post->post_content );
+			if ( $this->prune_excerpt_blocks( $blocks ) ) {
+				$post               = clone $post;
+				$post->post_content = serialize_blocks( $blocks );
+			}
+		}
+
+		return wp_trim_excerpt( $excerpt, $post );
+	}
+
+	/**
+	 * Replace hidden subtrees with empty markup, preserving innerContent slots.
+	 *
+	 * @param array<int,array<string,mixed>> $blocks Parsed blocks.
+	 * @return bool Whether the excerpt source changed.
+	 */
+	private function prune_excerpt_blocks( &$blocks ) {
+		$changed = false;
+
+		foreach ( $blocks as &$block ) {
+			if ( isset( $block['attrs']['contentControls'] ) && $this->should_hide_block( $block ) ) {
+				$block   = [
+					'blockName'    => null,
+					'attrs'        => [],
+					'innerBlocks'  => [],
+					'innerHTML'    => '',
+					'innerContent' => [],
+				];
+				$changed = true;
+			} elseif ( ! empty( $block['innerBlocks'] ) && $this->prune_excerpt_blocks( $block['innerBlocks'] ) ) {
+				$changed = true;
+			}
+		}
+
+		return $changed;
 	}
 
 	/**
