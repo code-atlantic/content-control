@@ -155,6 +155,11 @@ function current_query_context( $query = null ) {
 		}
 
 		if ( doing_filter( 'pre_get_posts' ) || doing_filter( 'the_posts' ) ) {
+			// REST search mixes post types. Match each record instead of the search route.
+			if ( $query instanceof \WP_Query && $query->get( 'content_control_rest_search' ) ) {
+				return 'posts';
+			}
+
 			return 'restapi/posts';
 		}
 
