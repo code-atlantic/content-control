@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+-   Fix: Respect the “Show in search” setting in WordPress REST API search results.
+
 ## v2.7.6 - 12/20/2026
 
 -   Fix: Prevent a crash when plugins such as YITH WooCommerce Ajax Product Filter check widgets while WordPress is starting up.
