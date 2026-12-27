@@ -123,6 +123,19 @@
 		"markdownlint-cli": {
 			"smol-toml": "^1.9.0",
 			"js-yaml": "^5.4.1"
+		},
+		"nx-cloud": {
+			"axios": "^1.22.0"
+		},
+		"domutils@3": "^4.1.0",
+		"css-what@6": "^8.1.0",
+		"micromark-extension-math": {
+			"katex": "^0.18.2"
+		},
+		"uuid@9": "^11.1.1",
+		"@wordpress/blocks@12": "^15.27.0",
+		"@wordpress/core-data": {
+			"@wordpress/blocks": "^15.27.0"
 		}
 	}
 }

@@ -2,22 +2,22 @@ import { applyFilters } from '@wordpress/hooks';
 
 import { blockControlsEnabled } from './utils';
 
-import type { Block, BlockSupports } from '@wordpress/blocks';
+import type { BlockSupports, BlockType } from '@wordpress/blocks';
 
 import type { Mutable } from '../../types';
 
 /**
  * Add custom attributes for handling & targeting & visibility.
  *
- * @param {Block} settings Settings for the block.
+ * @param {BlockType} settings Settings for the block.
  *
- * @return {Block} settings Modified settings.
+ * @return {BlockType} settings Modified settings.
  */
 const addAttributes = (
 	settings: Mutable<
-		Block & { supports: BlockSupports & { [ key: string ]: any } }
+		BlockType & { supports: BlockSupports & { [ key: string ]: any } }
 	>
-): Block => {
+): BlockType => {
 	const enabled = blockControlsEnabled( settings );
 
 	// Add contentControl support property to blocks for easy detection.
