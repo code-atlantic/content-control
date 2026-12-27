@@ -52,7 +52,7 @@ const RuleGroupHeader = () => {
 							'content-control'
 						) }
 						toggleProps={ {
-							isSmall: true,
+							size: 'small',
 							iconSize,
 							className: 'cc__rules-group__options-toggle',
 						} }
@@ -83,7 +83,7 @@ const RuleGroupHeader = () => {
 						showTooltip={ true }
 						className="cc__rules-group__options-toggle"
 						onClick={ () => setGroupRules( groupDefaults ) }
-						isSmall={ true }
+						size="small"
 					>
 						<Icon
 							className="cc__rules-group__options-icon"

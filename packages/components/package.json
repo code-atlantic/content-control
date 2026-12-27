@@ -24,7 +24,7 @@
 		"@content-control/core-data": "*",
 		"@content-control/utils": "*",
 		"@wordpress/base-styles": "^4.34.0",
-		"@wordpress/components": "^25.9.0",
+		"@wordpress/components": "^27.6.0",
 		"@wordpress/compose": "^6.20.0",
 		"@wordpress/core-data": "^6.20.0",
 		"@wordpress/data": "^9.13.0",

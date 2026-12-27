@@ -29,6 +29,15 @@ npm run build
 
 Run `npm start` to watch for asset changes. Run `npm run test:unit` for the JavaScript tests and `composer test:unit` for the PHP unit suite. Use a separate clean checkout for `npm run release:build` because that command installs production PHP dependencies only.
 
+### Workspace commands
+
+Run these from the repository root with npm. TypeScript project references determine build order.
+
+-   `npm run build:tsc` compiles all ten TypeScript packages.
+-   `npm run build:types` emits declarations only.
+-   `npm run clean:packages` removes generated package builds and TypeScript caches.
+-   `npm run lint:packages` lints workspace source files without scanning generated declarations.
+
 ## Built With
 
 -   [SASS](https://sass-lang.com) - The CSS pre-processor we use. We use the SCSS syntax.

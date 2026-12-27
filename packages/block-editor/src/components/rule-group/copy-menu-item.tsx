@@ -1,6 +1,5 @@
 import classnames from 'classnames';
 
-import { __, _x } from '@wordpress/i18n';
 import { check, copy } from '@wordpress/icons';
 import { useCopyToClipboard } from '@wordpress/compose';
 import { MenuItem, Spinner } from '@wordpress/components';
@@ -67,7 +66,6 @@ const CopyMenuItem = ( {
 			case 'loading':
 				return (
 					<Spinner
-						// @ts-ignore - Undcoumented, but accepts all props.
 						style={ {
 							width: 16,
 							height: 16,

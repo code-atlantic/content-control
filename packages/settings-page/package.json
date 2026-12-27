@@ -30,7 +30,7 @@
 		"@content-control/rule-engine": "*",
 		"@content-control/utils": "*",
 		"@react-nano/use-event-source": "^0.13.0",
-		"@wordpress/components": "^25.9.0",
+		"@wordpress/components": "^27.6.0",
 		"@wordpress/data": "^9.13.0",
 		"@wordpress/element": "^5.20.0",
 		"@wordpress/hooks": "^3.43.0",
