@@ -92,8 +92,20 @@ class QueryPosts extends Controller {
 	 * @return void
 	 */
 	public function enable_query_filtering() {
+		add_filter( 'rest_post_search_query', [ $this, 'mark_rest_search_query' ] );
 		add_action( 'pre_get_posts', [ $this, 'capture_latest_posts_query' ], PHP_INT_MIN );
 		add_filter( 'the_posts', [ $this, 'restrict_query_posts' ], 10, 2 );
+	}
+
+	/**
+	 * Identify REST post searches even when no search term was supplied.
+	 *
+	 * @param array<string,mixed> $args Query arguments.
+	 * @return array<string,mixed>
+	 */
+	public function mark_rest_search_query( $args ) {
+		$args['content_control_rest_search'] = true;
+		return $args;
 	}
 
 	/**
@@ -155,7 +167,7 @@ class QueryPosts extends Controller {
 			}
 
 			// If this is a search query and showInSearch is false, hide the post.
-			if ( $query->is_search() && false === $restriction->get_setting( 'showInSearch' ) ) {
+			if ( ( $query->is_search() || $query->get( 'content_control_rest_search' ) ) && false === $restriction->get_setting( 'showInSearch' ) ) {
 				$handling = 'hide';
 			}
 
