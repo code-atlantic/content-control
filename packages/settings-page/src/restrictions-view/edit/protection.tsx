@@ -27,12 +27,27 @@ import useFields from '../use-fields';
 import type { Restriction } from '@content-control/core-data';
 import type { EditTabProps } from '.';
 
+const usesLogin = ( settings: Restriction[ 'settings' ] ) =>
+	( settings.protectionMethod === 'redirect' &&
+		settings.redirectType === 'login' ) ||
+	( settings.archiveHandling === 'redirect' &&
+		settings.archiveRedirectType === 'login' );
+
 const { isProActivated = false } = contentControlSettingsPage;
 
 addFilter(
 	'contentControl.restrictionEditor.tabFields',
 	'content-control',
 	( fields, settings, updateSettings ) => {
+		const singleLogin =
+			settings.protectionMethod === 'redirect' &&
+			settings.redirectType === 'login';
+		const fallbackPriority = singleLogin ? 3 : 13;
+		const archiveMessage =
+			! singleLogin &&
+			usesLogin( settings ) &&
+			settings.loginFallback === 'message';
+
 		// Estimate number of colrows based on length of the text.
 		const customMessageRowEst = settings.customMessage?.length / 80;
 
@@ -100,6 +115,76 @@ addFilter(
 					),
 				},
 				{
+					id: 'loginFallback',
+					priority: fallbackPriority + 0.1,
+					component: (
+						<RadioControl
+							label={ __(
+								'When the visitor is already logged in',
+								'content-control'
+							) }
+							help={ __(
+								'Applies to all Login & Back redirects in this restriction.',
+								'content-control'
+							) }
+							selected={ settings.loginFallback ?? 'login' }
+							options={ [
+								{
+									value: 'message',
+									label: __(
+										'Show denial message',
+										'content-control'
+									),
+								},
+								{
+									value: 'home',
+									label: __(
+										'Redirect to home page',
+										'content-control'
+									),
+								},
+								{
+									value: 'custom',
+									label: __(
+										'Redirect to custom URL',
+										'content-control'
+									),
+								},
+								{
+									value: 'login',
+									label: __(
+										'Keep redirecting to login',
+										'content-control'
+									),
+								},
+							] }
+							onChange={ ( value ) =>
+								updateSettings( {
+									loginFallback:
+										value as Restriction[ 'settings' ][ 'loginFallback' ],
+								} )
+							}
+						/>
+					),
+				},
+				{
+					id: 'loginFallbackUrl',
+					priority: fallbackPriority + 0.2,
+					component: (
+						<URLControl
+							label={ __(
+								'Custom Redirect URL',
+								'content-control'
+							) }
+							className="is-large"
+							value={ settings.loginFallbackUrl ?? '' }
+							onChange={ ( { url } ) =>
+								updateSettings( { loginFallbackUrl: url } )
+							}
+						/>
+					),
+				},
+				{
 					id: 'replacementType',
 					priority: 4,
 					component: (
@@ -160,7 +245,7 @@ addFilter(
 				},
 				{
 					id: 'overrideMessage',
-					priority: 7,
+					priority: archiveMessage ? 13.7 : 7,
 					component: (
 						<CheckboxControl
 							label={ __(
@@ -180,7 +265,7 @@ addFilter(
 				},
 				{
 					id: 'customMessage',
-					priority: 8,
+					priority: archiveMessage ? 13.8 : 8,
 					component: (
 						<TextareaControl
 							label={ __(
@@ -394,17 +479,31 @@ addFilter(
 					'message' === settings.replacementType
 				);
 
+			case 'loginFallback':
+				return usesLogin( settings );
+
+			case 'loginFallbackUrl':
+				return (
+					usesLogin( settings ) && settings.loginFallback === 'custom'
+				);
+
 			case 'overrideMessage':
+			case 'customMessage':
+				if (
+					fieldId === 'customMessage' &&
+					! settings.overrideMessage
+				) {
+					return false;
+				}
+				if (
+					usesLogin( settings ) &&
+					settings.loginFallback === 'message'
+				) {
+					return true;
+				}
 				return (
 					'replace' === settings.protectionMethod &&
 					'message' === settings.replacementType
-				);
-
-			case 'customMessage':
-				return (
-					'replace' === settings.protectionMethod &&
-					'message' === settings.replacementType &&
-					settings.overrideMessage
 				);
 
 			// case 'archiveHandling':

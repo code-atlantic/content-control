@@ -9,6 +9,7 @@
 namespace ContentControl\Controllers\Frontend\Restrictions;
 
 use ContentControl\Base\Controller;
+use ContentControl\Models\Restriction;
 
 use function ContentControl\redirect;
 use function ContentControl\get_main_wp_query;
@@ -91,7 +92,7 @@ class MainQuery extends Controller {
 
 			switch ( $method ) {
 				case 'redirect':
-					redirect( $restriction->get_setting( 'redirectType' ), $restriction->get_setting( 'redirectUrl' ) );
+					$this->handle_redirect( $restriction, 'redirect' );
 					return;
 
 				case 'replace':
@@ -187,8 +188,87 @@ class MainQuery extends Controller {
 				set_query_to_page( $restriction->get_setting( 'archiveReplacementPage' ) );
 				break;
 			case 'redirect':
-				redirect( $restriction->get_setting( 'archiveRedirectType' ), $restriction->get_setting( 'archiveRedirectUrl' ) );
+				$this->handle_redirect( $restriction, 'archiveRedirect' );
 				break;
 		}
+	}
+
+	/**
+	 * Handle a denied request after the normal restriction checks.
+	 *
+	 * @param Restriction $restriction Matched restriction.
+	 * @param string      $prefix      Single or archive redirect setting prefix.
+	 * @return void
+	 */
+	protected function handle_redirect( Restriction $restriction, $prefix ) {
+		$type = $restriction->get_setting( $prefix . 'Type' );
+		$url  = $restriction->get_setting( $prefix . 'Url' );
+
+		if ( 'login' !== $type || ! is_user_logged_in() ) {
+			redirect( $type, $url );
+			return;
+		}
+
+		$fallback = $restriction->get_setting( 'loginFallback', 'login' );
+		if ( 'login' === $fallback ) {
+			redirect( 'login' );
+			return;
+		}
+
+		$target = '';
+		if ( 'home' === $fallback ) {
+			$target = home_url( '/' );
+		} elseif ( 'custom' === $fallback ) {
+			$target = esc_url_raw( $restriction->get_setting( 'loginFallbackUrl', '' ), [ 'http', 'https' ] );
+		}
+
+		// A missing or self-referencing destination must still deny the request.
+		$current_url = \ContentControl\get_current_page_url();
+		if ( 0 === strpos( $target, '?' ) ) {
+			$target = explode( '?', $current_url, 2 )[0] . $target;
+		} elseif ( 0 === strpos( $target, '//' ) ) {
+			$target = set_url_scheme( $target, wp_parse_url( home_url(), PHP_URL_SCHEME ) );
+		} elseif ( 0 === strpos( $target, '/' ) ) {
+			$target = \WP_Http::make_absolute_url( $target, home_url() );
+		}
+		$destination = $this->redirect_location( $target );
+		if ( $destination && $destination !== $this->redirect_location( $current_url ) ) {
+			redirect( $fallback, $target );
+			return;
+		}
+
+		$message = $restriction->get_setting( 'overrideMessage' ) ? $restriction->get_message() : '';
+		if ( ! $message ) {
+			$message = \ContentControl\get_default_denial_message();
+		}
+
+		// Sanitize saved HTML before expanding shortcodes so their form controls survive.
+		$message = do_shortcode( wp_kses_post( (string) $message ) );
+
+		wp_die(
+			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Registered shortcodes render their own HTML.
+			$message ?: esc_html__( 'This content is restricted.', 'content-control' ),
+			esc_html__( 'Restricted content', 'content-control' ),
+			[ 'response' => 403 ]
+		);
+	}
+
+	/**
+	 * Ignore fragments and trailing path slashes while preserving query values.
+	 *
+	 * @param string $url URL to compare.
+	 * @return string
+	 */
+	private function redirect_location( $url ) {
+		$url      = explode( '#', $url, 2 )[0];
+		$parts    = explode( '?', $url, 2 );
+		$parts[0] = untrailingslashit( $parts[0] );
+
+		// Compare decoded query values without changing the URL used for redirects.
+		// Parsing before re-encoding keeps literal plus signs distinct from spaces.
+		wp_parse_str( $parts[1] ?? '', $query );
+		ksort( $query );
+
+		return $parts[0] . ( $query ? '?' . http_build_query( $query, '', '&' ) : '' );
 	}
 }
