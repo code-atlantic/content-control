@@ -27,7 +27,7 @@
 		"@content-control/utils": "*",
 		"@wordpress/base-styles": "^4.34.0",
 		"@wordpress/block-editor": "^12.11.0",
-		"@wordpress/blocks": "^12.20.0",
+		"@wordpress/blocks": "^15.27.0",
 		"@wordpress/components": "^25.9.0",
 		"@wordpress/compose": "^6.20.0",
 		"@wordpress/dom-ready": "^3.43.0",
