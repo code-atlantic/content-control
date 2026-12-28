@@ -57,13 +57,13 @@ WP_CLI::add_command( 'cc-test-restriction-loading', function () {
 			'settings' => [ 'selected' => [ $page->ID ] ],
 		];
 
-		$restriction                                     = new Restriction( [
+		$restriction                                      = new Restriction( [
 			'who'        => 'logged_in',
 			'conditions' => [ [ $rule ] ],
 		] );
 		$restriction->settings['additionalQueryHandling'] = 'hide';
-		$service->restrictions                           = [ $restriction ];
-		$service->restrictions_by_id                     = [ $restriction->id => $restriction ];
+		$service->restrictions                            = [ $restriction ];
+		$service->restrictions_by_id                      = [ $restriction->id => $restriction ];
 	} );
 
 	$first  = new WP_Query( $args );
