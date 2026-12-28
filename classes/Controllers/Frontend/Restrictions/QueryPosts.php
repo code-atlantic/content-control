@@ -9,6 +9,7 @@
 namespace ContentControl\Controllers\Frontend\Restrictions;
 
 use ContentControl\Base\Controller;
+use ContentControl\Services\Restrictions;
 
 use function ContentControl\query_can_be_ignored;
 use function ContentControl\protection_is_disabled;
@@ -120,7 +121,8 @@ class QueryPosts extends Controller {
 	 * @return \WP_Post[]
 	 */
 	public function restrict_query_posts( $posts, $query ) {
-		if ( query_can_be_ignored( $query ) ) {
+		// Filtering plugins can issue a nested query before the rules are available.
+		if ( Restrictions::is_loading() || query_can_be_ignored( $query ) ) {
 			return $posts;
 		}
 
