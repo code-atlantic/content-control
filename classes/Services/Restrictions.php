@@ -24,6 +24,13 @@ defined( 'ABSPATH' ) || exit;
 class Restrictions {
 
 	/**
+	 * Shared across instances because the container is still building the service.
+	 *
+	 * @var bool
+	 */
+	private static $loading = false;
+
+	/**
 	 * Array of all restrictions sorted by priority.
 	 *
 	 * @var Restriction[]|null
@@ -50,11 +57,24 @@ class Restrictions {
 	 * @since 2.4.0
 	 */
 	public function __construct() {
-		// Load restrictions.
-		$this->get_restrictions();
+		self::$loading = true;
+		try {
+			$this->get_restrictions();
+		} finally {
+			self::$loading = false;
+		}
 
 		// Fire action to dependent services to initialize.
 		do_action( 'content_control/services/restrictions/init', $this );
+	}
+
+	/**
+	 * Whether the initial restriction query is in progress.
+	 *
+	 * @return bool
+	 */
+	public static function is_loading() {
+		return self::$loading;
 	}
 
 	/**
