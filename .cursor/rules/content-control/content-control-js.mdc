@@ -56,10 +56,10 @@ The Content Control plugin utilizes React and WordPress's `@wordpress/scripts` b
     -   Define clear interfaces and types for components, data structures, and API interactions.
     -   Use type checking to catch errors early in development.
 -   **`@wordpress/scripts` Build Tooling:** Utilize the tools and configurations provided by `@wordpress/scripts` for building, linting, and testing JavaScript code.
-    -   Use `npm run start` for development with hot reloading.
-    -   Use `npm run build` for production builds.
-    -   Use `npm run lint:js` for JavaScript linting.
-    -   Use `npm run format:js` for code formatting.
+    -   Use `pnpm run start` for development with hot reloading.
+    -   Use `pnpm run build` for production builds.
+    -   Use `pnpm run packages:lint` for JavaScript linting.
+    -   Use `pnpm run packages:format` for code formatting.
 -   **State Management with `@wordpress/data`:** Understand and utilize `@wordpress/data` for managing application state.
     -   Use `useSelect` to access data from stores.
     -   Use `useDispatch` to dispatch actions to stores.

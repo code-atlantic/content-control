@@ -22,9 +22,10 @@
 	"main": "build/index",
 	"types": "build-types",
 	"dependencies": {
-		"@content-control/core-data": "*",
+		"@content-control/core-data": "workspace:*",
 		"@wordpress/core-data": "^6.20.0",
-		"@wordpress/data": "^9.13.0"
+		"@wordpress/data": "^9.13.0",
+		"@wordpress/hooks": "^3.43.0"
 	},
 	"devDependencies": {
 		"@types/wordpress__core-data": "^2.4.5",
@@ -40,8 +41,8 @@
 		"build:tsc": "tsc",
 		"build:types": "tsc --build",
 		"clean": "rimraf build build-types tsconfig.tsbuildinfo",
-		"lint": "wp-scripts lint-js .",
-		"format": "wp-scripts lint-js . --fix",
+		"lint": "wp-scripts lint-js src",
+		"format": "wp-scripts lint-js src --fix",
 		"packages-update": "wp-scripts packages-update"
 	}
 }

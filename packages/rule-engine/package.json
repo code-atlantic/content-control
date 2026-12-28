@@ -22,9 +22,9 @@
 	"main": "build/index",
 	"types": "build-types",
 	"dependencies": {
-		"@content-control/components": "*",
-		"@content-control/fields": "*",
-		"@content-control/utils": "*",
+		"@content-control/components": "workspace:*",
+		"@content-control/fields": "workspace:*",
+		"@content-control/utils": "workspace:*",
 		"@wordpress/base-styles": "^4.34.0",
 		"@wordpress/components": "^27.6.0",
 		"@wordpress/compose": "^6.20.0",
@@ -37,9 +37,6 @@
 		"react-sortablejs": "^6.1.4",
 		"sortablejs": "^1.15.0"
 	},
-	"devDependencies": {
-		"@types/wordpress__components": "^23.0.1"
-	},
 	"peerDependencies": {
 		"react": "^18.2.0",
 		"react-dom": "^18.2.0"
@@ -51,8 +48,8 @@
 		"build:tsc": "tsc",
 		"build:types": "tsc --build",
 		"clean": "rimraf build build-types tsconfig.tsbuildinfo",
-		"lint": "wp-scripts lint-js .",
-		"format": "wp-scripts lint-js . --fix",
+		"lint": "wp-scripts lint-js src",
+		"format": "wp-scripts lint-js src --fix",
 		"packages-update": "wp-scripts packages-update"
 	}
 }

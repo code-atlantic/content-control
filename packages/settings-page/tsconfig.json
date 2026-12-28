@@ -23,6 +23,9 @@
 			"path": "../icons"
 		},
 		{
+			"path": "../rule-engine"
+		},
+		{
 			"path": "../utils"
 		}
 	]
