@@ -93,16 +93,19 @@ jobs:
                   tools: composer:v2
                   coverage: none
 
+            - name: Set up pnpm
+              if: steps.publication.outputs.type == 'release'
+              uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
             - name: Set up Node.js
               if: steps.publication.outputs.type == 'release'
               uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
               with:
                   node-version: '24'
-                  cache: npm
+                  cache: pnpm
 
             - name: Install release dependencies
               if: steps.publication.outputs.type == 'release'
-              run: npm ci
+              run: pnpm install --frozen-lockfile
 
             - name: Validate, build, and verify release candidate
               if: steps.publication.outputs.type == 'release'
@@ -114,8 +117,8 @@ jobs:
               run: |
                   PREVIOUS_VERSION=$(git show "${BASE_SHA}:package.json" | node -p "JSON.parse(require('fs').readFileSync(0, 'utf8')).version")
                   node bin/validate-release-version.js --version "${VERSION}" --previous-version "${PREVIOUS_VERSION}"
-                  npm run test:unit
-                  npm run release:build
+                  pnpm run test:unit
+                  pnpm run release:build
                   mv build content-control
                   zip -rq "content-control_v${VERSION}.zip" content-control
                   mv content-control build

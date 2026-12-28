@@ -88,6 +88,31 @@ function fixture( branch = 'release/2.7.5' ) {
 }
 
 describe( 'publication workflows', () => {
+	it.each( [
+		[ 'plugin-check', 'plugin-check' ],
+		[ 'publication-gate', 'publication-gate' ],
+		[ 'release', 'build' ],
+	] )( 'uses the frozen pnpm workspace in %s', ( name, job ) => {
+		const { steps } = workflow( name ).jobs[ job ];
+		const setup = steps.findIndex( ( step ) =>
+			step.uses?.startsWith( 'pnpm/action-setup@' )
+		);
+		const cache = steps.findIndex(
+			( step ) => step.with?.cache === 'pnpm'
+		);
+		const install = steps.findIndex(
+			( step ) => step.run === 'pnpm install --frozen-lockfile'
+		);
+		const build = steps.findIndex( ( step ) =>
+			step.run?.includes( 'pnpm run release:build' )
+		);
+
+		expect( setup ).toBeGreaterThanOrEqual( 0 );
+		expect( cache ).toBeGreaterThan( setup );
+		expect( install ).toBeGreaterThan( cache );
+		expect( build ).toBeGreaterThan( install );
+	} );
+
 	it( 'uses a single master push trigger and keeps both retry paths', () => {
 		expect( release.on.push.branches ).toEqual( [ 'master' ] );
 		expect( release.on.workflow_dispatch ).toBeDefined();
