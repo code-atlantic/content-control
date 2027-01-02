@@ -15,6 +15,7 @@ use ContentControl\Controllers\Compatibility\Divi;
 use ContentControl\Controllers\Compatibility\Elementor;
 use ContentControl\Controllers\Compatibility\QueryMonitor;
 use ContentControl\Controllers\Compatibility\TheEventsCalendar;
+use ContentControl\Controllers\Compatibility\WooCommerce;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -37,6 +38,7 @@ class Compatibility extends Controller {
 			'Compatibility\Elementor'         => new Elementor( $this->container ),
 			'Compatibility\QueryMonitor'      => new QueryMonitor( $this->container ),
 			'Compatibility\TheEventsCalendar' => new TheEventsCalendar( $this->container ),
+			'Compatibility\WooCommerce'       => new WooCommerce( $this->container ),
 		] );
 	}
 }
