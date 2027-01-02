@@ -4,9 +4,14 @@
 
 -   Fix: Show the denial message when a restriction redirects to itself or immediately back to the previous restricted page.
 -   Fix: Prevent a fatal error when network activating on three or more sites.
+
+## v2.8.0 - 01/01/2027
+
+-   Security: Apply content visibility rules consistently when WordPress REST API routes use different capitalization.
 -   New: Choose what happens when a signed-in visitor cannot access content protected by Login & Back. New restrictions show a denial message by default. Existing redirects stay unchanged.
 -   Fix: Respect the “Show in search” setting in WordPress REST API search results.
 -   Fix: Prevent a crash when filtering plugins run another post query while Content Control loads visibility rules.
+-   Fix: Prevent device visibility classes from appearing as text when a post has no featured image.
 
 ## v2.7.6 - 12/20/2026
 

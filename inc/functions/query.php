@@ -526,11 +526,11 @@ function get_rest_api_intent() {
 		if ( ! empty( $wp->query_vars['rest_route'] ) ) {
 			$rest_route = $wp->query_vars['rest_route'];
 
-			if ( strpos( $rest_route, '/wp/v2/' ) === 0 ) {
+			if ( 0 === stripos( $rest_route, '/wp/v2/' ) ) {
 				$post_type_endpoints = get_post_type_endpoints();
 				$taxonomy_endpoints  = get_taxonomy_endpoints();
 
-				$endpoint_parts = explode( '/', str_replace( '/wp/v2/', '', $rest_route ) );
+				$endpoint_parts = explode( '/', substr( $rest_route, strlen( '/wp/v2/' ) ) );
 
 				// If we have a post type or taxonomy, the name is the first part (posts, categories).
 				$intent['name'] = sanitize_key( $endpoint_parts[0] );
