@@ -24,6 +24,7 @@ import { arrowDown, arrowUp } from '@wordpress/icons';
 import { useOptions, useRules } from '../../contexts';
 /** Temporary WP Imports */
 import TextHighlight from './highlight';
+import { filterSuggestions } from './filter-suggestions';
 import { defaultForamatRuleText } from '../../utils';
 
 import type { EngineRuleType, RuleItem } from '../../types';
@@ -63,7 +64,6 @@ const Finder = (
 	} );
 
 	const { queryText, isFocused, selectedSuggestion, popoverOpen } = state;
-	const maxSuggestions = queryText.length ? 10 : undefined;
 
 	const setSelectedSuggestion = ( i: number ) =>
 		setState( {
@@ -112,23 +112,9 @@ const Finder = (
 
 	const ruleOptions = rulesToOptions( getRules() );
 	const suggestions = useMemo(
-		() =>
-			ruleOptions.filter( ( suggestion ) => {
-				return (
-					// Fills an array of true/false for each query term.
-					[
-						...queryTerms.map(
-							( term ) =>
-								suggestion.label
-									.trim()
-									.toLowerCase()
-									.indexOf( term.trim().toLowerCase() ) >= 0
-						),
-					].indexOf( false ) === -1
-				);
-			} ),
+		() => filterSuggestions( ruleOptions, queryTerms ),
 		[ ruleOptions, queryTerms ]
-	).slice( 0, maxSuggestions );
+	);
 
 	const upsellIndex = suggestions.length;
 	const maxSelectionIndex = upsellIndex;
