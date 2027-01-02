@@ -1,9 +1,10 @@
 import { useSelect } from '@wordpress/data';
-import { useState } from '@wordpress/element';
+import { useMemo, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { useDebounce } from '@wordpress/compose';
 import { store as coreDataStore } from '@wordpress/core-data';
 import SmartTokenControl from '../smart-token-control';
+import { indexOptionsById } from './options-by-id';
 
 import type { Post, Taxonomy } from '@wordpress/core-data';
 import type { Props as SmartTokenControlProps } from '../smart-token-control';
@@ -106,24 +107,13 @@ const EntitySelectControl = <
 		[ entityKind, entityType, queryText ]
 	);
 
-	const findSuggestion = ( _id: number | string ) => {
-		const found =
-			suggestions &&
-			suggestions.find(
-				( suggestion ) => suggestion.id.toString() === _id.toString()
-			);
+	const optionsById = useMemo(
+		() => indexOptionsById( suggestions, prefill ),
+		[ suggestions, prefill ]
+	);
 
-		if ( found ) {
-			return found;
-		}
-
-		return (
-			prefill &&
-			prefill.find(
-				( suggestion ) => suggestion.id.toString() === _id.toString()
-			)
-		);
-	};
+	const findSuggestion = ( optionId: number | string ) =>
+		optionsById.get( optionId.toString() );
 
 	const values: string[] = ( () => {
 		if ( ! value ) {

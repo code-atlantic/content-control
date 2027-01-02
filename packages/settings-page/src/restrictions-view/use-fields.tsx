@@ -114,7 +114,7 @@ const useFields = () => {
 			tabFields[ tab ] ?? []
 		) as FieldDef[];
 
-		return fields
+		return [ ...fields ]
 			.sort( ( a, b ) => a.priority - b.priority )
 			.filter( ( field ) => fieldIsVisible( field.id, tab ) )
 			.map( ( field ) => {

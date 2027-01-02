@@ -3,6 +3,7 @@
 ## Unreleased
 
 -   Fix: Show the denial message when a restriction redirects to itself or immediately back to the previous restricted page.
+-   Fix: Prevent a fatal error when network activating on three or more sites.
 -   New: Choose what happens when a signed-in visitor cannot access content protected by Login & Back. New restrictions show a denial message by default. Existing redirects stay unchanged.
 -   Fix: Respect the “Show in search” setting in WordPress REST API search results.
 -   Fix: Prevent a crash when filtering plugins run another post query while Content Control loads visibility rules.
