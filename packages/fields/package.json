@@ -21,15 +21,16 @@
 	"main": "build/index",
 	"types": "build-types",
 	"dependencies": {
-		"@content-control/components": "*",
-		"@content-control/core-data": "*",
-		"@content-control/utils": "*",
+		"@content-control/components": "workspace:*",
+		"@content-control/core-data": "workspace:*",
+		"@content-control/utils": "workspace:*",
 		"@wordpress/base-styles": "^4.34.0",
-		"@wordpress/components": "^25.9.0",
+		"@wordpress/components": "^27.6.0",
 		"@wordpress/compose": "^6.20.0",
 		"@wordpress/core-data": "^6.20.0",
 		"@wordpress/data": "^9.13.0",
 		"@wordpress/element": "^5.20.0",
+		"@wordpress/hooks": "^3.43.0",
 		"@wordpress/html-entities": "^3.43.0",
 		"@wordpress/i18n": "^4.43.0",
 		"@wordpress/icons": "^9.34.0",
@@ -40,7 +41,6 @@
 	},
 	"devDependencies": {
 		"@types/lodash": "^4.14.191",
-		"@types/wordpress__components": "^23.0.1",
 		"@types/wordpress__data": "^6.0.2"
 	},
 	"peerDependencies": {
@@ -53,8 +53,8 @@
 		"build:tsc": "tsc",
 		"build:types": "tsc --build",
 		"clean": "rimraf build build-types tsconfig.tsbuildinfo",
-		"lint": "wp-scripts lint-js .",
-		"format": "wp-scripts lint-js . --fix",
+		"lint": "wp-scripts lint-js src",
+		"format": "wp-scripts lint-js src --fix",
 		"packages-update": "wp-scripts packages-update"
 	}
 }

@@ -14,7 +14,7 @@ type Props = {
 	isSelected: boolean;
 	onFocus: () => void;
 	onSelect: () => void;
-	[ key: string ]: any;
+	id: string;
 };
 
 const Suggestion = (
@@ -29,7 +29,7 @@ const Suggestion = (
 		onSelect = noop,
 		...buttonProps
 	}: Props,
-	ref: React.ForwardedRef< HTMLButtonElement | null >
+	ref: React.ForwardedRef< HTMLButtonElement >
 ) => {
 	return (
 		<Button
@@ -62,4 +62,4 @@ const Suggestion = (
 	);
 };
 
-export default forwardRef( Suggestion ) as typeof Suggestion;
+export default forwardRef( Suggestion );

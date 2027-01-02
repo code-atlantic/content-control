@@ -37,9 +37,9 @@ gulpfile.js
 labels.json
 npm-debug.log
 LICENSE
-nx.json
 package.json
-package-lock.json
+pnpm-lock.yaml
+pnpm-workspace.yaml
 phpci.yml
 phpunit-watcher.yml.dist
 phpunit.xml.dist

@@ -1,7 +1,7 @@
 @use "sass:math";
-@import "../../../../node_modules/@wordpress/base-styles/variables";
-@import "../../../../node_modules/@wordpress/base-styles/mixins";
-@import "../../../../node_modules/@wordpress/base-styles/breakpoints";
+@import "~@wordpress/base-styles/variables";
+@import "~@wordpress/base-styles/mixins";
+@import "~@wordpress/base-styles/breakpoints";
 
 // Need to import the math functions to use them in the loop below.
 

@@ -3,5 +3,5 @@ export type Mutable< Type > = {
 };
 
 export type NonNullableFields< T > = {
-	[ P in keyof T ]: NonNullable< T[ P ] >;
+	[ P in keyof T ]-?: NonNullable< T[ P ] >;
 };

@@ -4,6 +4,12 @@ Content Control is a lightweight and powerful plugin that allows you to take com
 
 Feel free to browse the code and make suggestions/requests. Thanks!
 
+## Login & Back
+
+In the restriction editor, choose **Protection → Redirect → Login & Back** to send guests to sign in and return to the requested page. Under **When the visitor is already logged in**, choose what happens if their account still doesn't meet the rule. The choice applies to both individual pages and archives using Login & Back in that restriction.
+
+New restrictions show the denial message on a 403 page. You can override the message, send visitors to the home page or a custom URL, or keep redirecting to login so they can switch accounts. Choose a destination those visitors can view. Existing restrictions keep their login redirect until you change it.
+
 ## Getting Started
 
 ### Downloading And Using As A Plugin
@@ -12,16 +18,28 @@ To use this plugin, this repo can be downloaded as a zip and installed as-is as 
 
 ### Getting Set Up For Development
 
-Use Node.js 24 (at least 24.15), npm, and Composer. The PHP development tools require PHP 8.3 or later. From the repository root, run the following commands.
+Use Node.js 24 (at least 24.15), pnpm 10.32.0, and Composer. The PHP development tools require PHP 8.3 or later. From the repository root, run the following commands.
 
 ```sh
 nvm use
-npm ci
+corepack enable
+pnpm install --frozen-lockfile
 composer install
-npm run build
+pnpm run build
 ```
 
-Run `npm start` to watch for asset changes. Run `npm run test:unit` for the JavaScript tests and `composer test:unit` for the PHP unit suite. Use a separate clean checkout for `npm run release:build` because that command installs production PHP dependencies only.
+Run `pnpm start` to watch for asset changes. Run `pnpm run test:unit` for the JavaScript tests and `composer test:unit` for the PHP unit suite. Use a separate clean checkout for `pnpm run release:build` because that command installs production PHP dependencies only.
+
+### Workspace commands
+
+Run these from the repository root with pnpm. pnpm runs package builds in workspace dependency order. Use the package scripts to build a subset, for example `pnpm --filter @content-control/block-editor... run build:tsc`.
+
+-   `pnpm run build:tsc` compiles all ten TypeScript packages.
+-   `pnpm run build:types` runs each package’s TypeScript project build, including declarations.
+-   `pnpm run packages:clean` removes generated package builds and TypeScript caches.
+-   `pnpm run packages:lint` lints workspace source files without scanning generated declarations.
+
+Run `pnpm run start:hot` for hot reloading. For a local WordPress environment with Docker, install `@wordpress/env` and run `wp-env start`.
 
 ## Built With
 
@@ -95,45 +113,3 @@ This project is licensed under the GPLv3 License.
 ## Support
 
 This is a developer's portal for Content Control and **should not** be used for support. Please [create a support ticket here](https://wordpress.org/plugins/content-control/).
-
-## v2 Development Guide Updates
-
-### Requirements
-
--   Composer
--   Node >16 / NPM
-
-### Install & use appropriate version of Node.js via NVM
-
-```bash
-nvm use
-```
-
-### Install project dependencies
-
-```bash
-# install lerna
-npm install -g lerna
-
-# install deps
-npm i && composer install
-```
-
-### Build assets
-
-```bash
-npm run build
-```
-
-### Start asset watcher & build routines
-
-```bash
-npm run start # Normal
-npm run start:hot # Hot module loading via @wordpress/env & Gutenberg plugin.
-```
-
-### Optionally install `wp-env` dev environment
-
-This allows very quick creation of a working development environment using docker.
-
-`npm i -g @wordpress/env`

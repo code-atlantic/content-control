@@ -67,3 +67,23 @@ $check( $queries, 500, 1000, ' and (max-width: 1440px)' );
 $queries['tablet']['breakpoint'] = 400;
 $check( $queries, 640, 920, ' and (max-width: 1440px)' );
 WP_CLI::success( 'Device styles respect defaults, overrides and legacy settings.' );
+
+$block = [
+	'blockName' => 'core/post-featured-image',
+	'attrs'     => [
+		'contentControls' => [
+			'enabled' => true,
+			'rules'   => [ 'device' => [ 'hideOn' => [ 'mobile' => true ] ] ],
+		],
+	],
+];
+foreach ( [ '', 'Plain text', '<!-- No featured image -->' ] as $output ) {
+	if ( $controller->render_block( $output, $block ) !== $output ) {
+		WP_CLI::error( 'Device classes must not appear as text when there is no element.' );
+	}
+}
+$figure = '<figure class="wp-block-post-featured-image"><img src="photo.jpg"></figure>';
+if ( '<figure class="wp-block-post-featured-image cc-hide-on-mobile"><img src="photo.jpg"></figure>' !== $controller->render_block( $figure, $block ) ) {
+	WP_CLI::error( 'Expected the device class on the featured image wrapper.' );
+}
+WP_CLI::success( 'Device classes only apply to rendered elements.' );

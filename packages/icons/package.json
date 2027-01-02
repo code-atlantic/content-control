@@ -33,8 +33,9 @@
 	"scripts": {
 		"build:tsc": "tsc",
 		"build:types": "tsc --build",
-		"lint": "wp-scripts lint-js .",
-		"format": "wp-scripts lint-js . --fix",
+		"clean": "rimraf build build-types tsconfig.tsbuildinfo",
+		"lint": "wp-scripts lint-js src",
+		"format": "wp-scripts lint-js src --fix",
 		"packages-update": "wp-scripts packages-update"
 	}
 }
