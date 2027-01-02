@@ -414,7 +414,19 @@ const List = () => {
 											);
 										}
 
-										case 'priority':
+										case 'priority': {
+											const orderedVisible = [
+												...filteredRestrictions,
+											].sort(
+												( a, b ) =>
+													a.priority - b.priority
+											);
+											const visibleIndex =
+												orderedVisible.findIndex(
+													( item ) =>
+														item.id ===
+														restriction.id
+												);
 											return (
 												<Flex gap={ 0 }>
 													<strong>
@@ -426,14 +438,13 @@ const List = () => {
 														className="priority-up"
 														variant="link"
 														disabled={
-															0 ===
-															restriction.priority
+															visibleIndex === 0
 														}
 														iconSize={ 18 }
 														icon={ arrowUp }
 														onClick={ () => {
 															increasePriority(
-																restriction.priority
+																restriction.id
 															);
 														} }
 													/>
@@ -442,21 +453,21 @@ const List = () => {
 														className="priority-down"
 														variant="link"
 														disabled={
+															visibleIndex ===
 															filteredRestrictions.length -
-																1 ===
-															restriction.priority
+																1
 														}
 														iconSize={ 18 }
 														icon={ arrowDown }
 														onClick={ () => {
 															decreasePriority(
-																restriction.priority
+																restriction.id
 															);
 														} }
 													/>
 												</Flex>
 											);
-
+										}
 										default:
 											return (
 												restriction[ col ] ??
