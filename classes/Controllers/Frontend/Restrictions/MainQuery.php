@@ -30,6 +30,12 @@ defined( 'ABSPATH' ) || exit;
  * @package ContentControl
  */
 class MainQuery extends Controller {
+	/**
+	 * Whether this request was checked as a WooCommerce product.
+	 *
+	 * @var bool
+	 */
+	private $product_query_checked = false;
 
 	/**
 	 * Initiate functionality.
@@ -37,7 +43,23 @@ class MainQuery extends Controller {
 	public function init() {
 		// This can be done no later than template_redirect, and no sooner than send_headers (when conditional tags are available).
 		// Can be done on send_headers, posts_selection, or wp as well.
-		add_action( 'template_redirect', [ $this, 'restrict_main_query' ], 10 );
+		add_action( 'template_redirect', [ $this, 'restrict_product_query' ], 9 );
+		add_action( 'template_redirect', [ $this, 'restrict_non_product_query' ], 10 );
+	}
+
+	/** Run product checks before WooCommerce prepares product metadata. */
+	public function restrict_product_query() {
+		if ( is_singular( 'product' ) && function_exists( 'WC' ) ) {
+			$this->product_query_checked = true;
+			$this->restrict_main_query();
+		}
+	}
+
+	/** Preserve the normal timing for all other requests. */
+	public function restrict_non_product_query() {
+		if ( ! $this->product_query_checked ) {
+			$this->restrict_main_query();
+		}
 	}
 
 	/**
@@ -100,8 +122,39 @@ class MainQuery extends Controller {
 						set_query_to_page( $restriction->get_setting( 'replacementPage' ) );
 						return;
 					}
+
+					if ( 'message' === $restriction->get_setting( 'replacementType' ) && is_singular( 'product' ) && function_exists( 'WC' ) ) {
+						// Product templates render fields outside the_content. Use a simple
+						// denial template and stop WooCommerce's footer schema fallback.
+						$structured_data = WC()->structured_data;
+						if ( $structured_data ) {
+							remove_action( 'woocommerce_single_product_summary', [ $structured_data, 'generate_product_data' ], 60 );
+						}
+						add_filter( 'woocommerce_enable_open_graph', '__return_false' );
+						// Recent WooCommerce versions preload the full product for block
+						// templates at template_redirect, even when another template is used.
+						global $wp_filter;
+						$callbacks = $wp_filter['template_redirect']->callbacks[10] ?? [];
+						foreach ( $callbacks as $callback ) {
+							$handler = $callback['function'];
+							if ( is_array( $handler ) && is_object( $handler[0] ) && is_a( $handler[0], 'Automattic\\WooCommerce\\Blocks\\Templates\\SingleProductTemplate' ) && 'render_block_template' === $handler[1] ) {
+								remove_action( 'template_redirect', $handler );
+							}
+						}
+						add_filter( 'template_include', [ $this, 'restricted_product_template' ], PHP_INT_MAX );
+					}
 			}
 		}
+	}
+
+	/**
+	 * Use a content-only template for a denied WooCommerce product request.
+	 *
+	 * @param string $template Original theme template.
+	 * @return string
+	 */
+	public function restricted_product_template( $template ) {
+		return __DIR__ . '/restricted-product-template.php';
 	}
 
 	/**

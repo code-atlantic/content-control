@@ -1,0 +1,40 @@
+services:
+  db:
+    image: mariadb:11.8
+    environment:
+      MARIADB_DATABASE: wordpress
+      MARIADB_USER: wordpress
+      MARIADB_PASSWORD: fixture
+      MARIADB_ROOT_PASSWORD: fixture
+    volumes:
+      - db:/var/lib/mysql
+  wordpress:
+    image: wordpress:php8.4-apache
+    ports:
+      - '127.0.0.1:9316:80'
+    environment:
+      WORDPRESS_DB_HOST: db
+      WORDPRESS_DB_USER: wordpress
+      WORDPRESS_DB_PASSWORD: fixture
+      WORDPRESS_DB_NAME: wordpress
+    volumes:
+      - site:/var/www/html
+      - ../../..:/var/www/html/wp-content/plugins/content-control
+    depends_on:
+      - db
+  cli:
+    image: wordpress:cli-php8.4
+    user: '33:33'
+    environment:
+      WORDPRESS_DB_HOST: db
+      WORDPRESS_DB_USER: wordpress
+      WORDPRESS_DB_PASSWORD: fixture
+      WORDPRESS_DB_NAME: wordpress
+    volumes:
+      - site:/var/www/html
+      - ../../..:/var/www/html/wp-content/plugins/content-control
+    depends_on:
+      - wordpress
+volumes:
+  db:
+  site:
