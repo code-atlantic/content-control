@@ -2,6 +2,7 @@
 /**
  * On a disposable site with a published page and post, run each case separately:
  * wp --require=tests/rest-search.php cc-test-rest-search hide
+ * wp --require=tests/rest-search.php cc-test-rest-search hide mixed
  * wp --require=tests/rest-search.php cc-test-rest-search show
  * wp --require=tests/rest-search.php cc-test-rest-search hide --user=member
  *
@@ -18,7 +19,11 @@ WP_CLI::add_wp_hook( 'setup_theme', function () {
 
 WP_CLI::add_command( 'cc-test-rest-search', function ( $args ) {
 	global $wp;
-	$wp->query_vars['rest_route'] = '/wp/v2/search';
+	$route                        = 'mixed' === ( $args[1] ?? '' ) ? '/WP/v2/Search' : '/wp/v2/search';
+	$wp->query_vars['rest_route'] = $route;
+	if ( ! ContentControl\is_wp_core_rest_namespace() || 'search' !== ContentControl\get_rest_api_intent()['type'] ) {
+		WP_CLI::error( 'Expected the core search route to be recognized.' );
+	}
 
 	$pages = get_posts( [
 		'post_type'   => 'page',
@@ -48,7 +53,7 @@ WP_CLI::add_command( 'cc-test-rest-search', function ( $args ) {
 	$service->restrictions_by_id = [ $restriction->id => $restriction ];
 
 	foreach ( [ '', $page->post_title ] as $term ) {
-		$request = new WP_REST_Request( 'GET', '/wp/v2/search' );
+		$request = new WP_REST_Request( 'GET', $route );
 		$request->set_param( 'include', [ $page->ID, $public_id ] );
 		$request->set_param( 'search', $term );
 		$response = rest_do_request( $request );
