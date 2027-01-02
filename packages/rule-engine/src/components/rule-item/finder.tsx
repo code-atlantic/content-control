@@ -30,6 +30,7 @@ import { defaultForamatRuleText } from '../../utils';
 import type { EngineRuleType, RuleItem } from '../../types';
 
 const { adminUrl } = contentControlRuleEngine;
+const SEARCH_BATCH_SIZE = 10;
 
 type Props = { onSelect: ( ruleItem: Partial< RuleItem > ) => void };
 
@@ -56,6 +57,7 @@ const Finder = (
 	const selectedRef = useRef< HTMLDivElement | null >( null );
 	const { getRules } = useRules();
 
+	const [ visibleCount, setVisibleCount ] = useState( SEARCH_BATCH_SIZE );
 	const [ state, setState ] = useState< State >( {
 		queryText: '',
 		isFocused: false,
@@ -116,7 +118,14 @@ const Finder = (
 		[ ruleOptions, queryTerms ]
 	);
 
-	const upsellIndex = suggestions.length;
+	const visibleSuggestions = queryText.trim()
+		? suggestions.slice( 0, visibleCount )
+		: suggestions;
+	const hasMore = visibleSuggestions.length < suggestions.length;
+	const showMoreIndex = visibleSuggestions.length;
+	const upsellIndex = showMoreIndex + ( hasMore ? 1 : 0 );
+	const showMore = () =>
+		setVisibleCount( ( count ) => count + SEARCH_BATCH_SIZE );
 	const maxSelectionIndex = upsellIndex;
 
 	// Check if selectedSuggestion is higher than list length.
@@ -194,15 +203,18 @@ const Finder = (
 		// If selected suggestion, choose it, otherwise close popover.
 		enter: () => {
 			if ( selectedSuggestion === -1 ) {
-				if ( queryText.length === 0 ) {
+				if ( queryText.length === 0 || ! suggestions.length ) {
 					return setState( {
 						...state,
 						popoverOpen: false,
 					} );
 				}
 				selectRule( 0 );
+				return;
 			}
-			if ( currentIndex !== upsellIndex ) {
+			if ( hasMore && currentIndex === showMoreIndex ) {
+				showMore();
+			} else if ( currentIndex !== upsellIndex ) {
 				selectRule( currentIndex );
 			} else {
 				viewUpsell();
@@ -252,13 +264,15 @@ const Finder = (
 				<div className="cc-rule-engine-search__input">
 					<TextControl
 						value={ queryText ?? '' }
-						onChange={ ( text ) =>
+						onChange={ ( text ) => {
+							setVisibleCount( SEARCH_BATCH_SIZE );
 							setState( {
 								...state,
 								queryText: text,
+								selectedSuggestion: -1,
 								popoverOpen: text.length >= minQueryLength,
-							} )
-						}
+							} );
+						} }
 						placeholder={ __(
 							'Search for a rule',
 							'content-control'
@@ -300,9 +314,13 @@ const Finder = (
 						anchor={ wrapperRef.current }
 						className="cc-rule-engine-search__suggestions-popover"
 					>
-						<div className="cc-rule-engine-search__suggestions">
+						<div
+							className="cc-rule-engine-search__suggestions"
+							id={ `${ id }-listbox` }
+							role="listbox"
+						>
 							{ suggestions.length ? (
-								suggestions.map( ( suggestion, i ) => (
+								visibleSuggestions.map( ( suggestion, i ) => (
 									<div
 										key={ i }
 										id={ `sug-${ i }` }
@@ -335,6 +353,41 @@ const Finder = (
 								<div>
 									{ __(
 										'No results found',
+										'content-control'
+									) }
+								</div>
+							) }
+
+							{ hasMore && (
+								<div
+									id={ `sug-${ showMoreIndex }` }
+									className={ classNames(
+										'cc-rule-engine-search__suggestion',
+										{
+											'is-selected':
+												showMoreIndex === currentIndex,
+										}
+									) }
+									ref={
+										showMoreIndex === currentIndex
+											? selectedRef
+											: undefined
+									}
+									onFocus={ () =>
+										setSelectedSuggestion( showMoreIndex )
+									}
+									onMouseDown={ ( event ) => {
+										event.preventDefault();
+										showMore();
+									} }
+									role="option"
+									tabIndex={ showMoreIndex }
+									aria-selected={
+										showMoreIndex === currentIndex
+									}
+								>
+									{ __(
+										'Show more results',
 										'content-control'
 									) }
 								</div>
