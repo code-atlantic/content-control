@@ -64,13 +64,15 @@ class Install {
 		global $wpdb;
 
 		if ( is_multisite() && $network_wide ) {
-			$activated = get_site_option( 'content_control_activated', [] );
+			$activated = [];
 
 			/* phpcs:ignore WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.DirectQuery */
 			$blog_ids = $wpdb->get_col( "SELECT blog_id FROM {$wpdb->blogs}" );
 
 			// Try to reduce the chances of a timeout with a large number of sites.
 			if ( \count( $blog_ids ) > 2 ) {
+				// Network activation can run after plugins_loaded, before our helpers load.
+				require_once dirname( __DIR__, 2 ) . '/inc/functions/compatibility.php';
 				ignore_user_abort( true );
 
 				if ( ! \ContentControl\is_func_disabled( 'set_time_limit' ) ) {
@@ -83,7 +85,9 @@ class Install {
 				switch_to_blog( $blog_id );
 				call_user_func_array( $method, [ $args ] );
 
-				$activated[] = $blog_id;
+				if ( 'activate_site' === $method[1] ) {
+					$activated[] = $blog_id;
+				}
 
 				restore_current_blog();
 			}
