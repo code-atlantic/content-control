@@ -5,9 +5,13 @@
  * @package ContentControl
  */
 
+// This standalone test needs both plugin-namespace helpers and global WordPress stubs.
+// phpcs:disable Universal.Namespaces.DisallowCurlyBraceSyntax, Universal.Namespaces.OneDeclarationPerFile, Universal.Namespaces.DisallowDeclarationWithoutName
 namespace ContentControl {
 	function plugin() {
-		return new class {
+		return new class() {
+			// The stub keeps the plugin container method signature.
+			// phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found
 			public function get( $key ) {
 				return 'test-version';
 			}
@@ -20,28 +24,54 @@ namespace ContentControl {
 
 namespace {
 	define( 'ABSPATH', __DIR__ );
-	$GLOBALS['wpdb'] = new class {
+	// The installer requires WordPress's database global.
+	// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+	$GLOBALS['wpdb']              = new class() {
+		/**
+		 * Blogs table name.
+		 *
+		 * @var string
+		 */
 		public $blogs = 'wp_blogs';
+		// The stub accepts the SQL query used by the installer.
+		// phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found
 		public function get_col( $query ) {
 			return [ '1', '2', '3' ];
 		}
 	};
-	$GLOBALS['current_site'] = 0;
-	$GLOBALS['site_stack']   = [];
-	$GLOBALS['options']      = [];
-	$GLOBALS['network']      = [ 'content_control_activated' => [ 'stale' ] ];
+	$GLOBALS['test_current_site'] = 0;
+	$GLOBALS['site_stack']        = [];
+	$GLOBALS['options']           = [];
+	$GLOBALS['network']           = [ 'content_control_activated' => [ 'stale' ] ];
 
-	function is_multisite() { return true; }
-	function switch_to_blog( $id ) {
-		$GLOBALS['site_stack'][] = $GLOBALS['current_site'];
-		$GLOBALS['current_site'] = $id;
+	function is_multisite() {
+		return true;
 	}
-	function restore_current_blog() { $GLOBALS['current_site'] = array_pop( $GLOBALS['site_stack'] ); }
-	function set_transient( $key, $value, $expiration ) { $GLOBALS['options'][ $GLOBALS['current_site'] ][ $key ] = $value; }
-	function add_option( $key, $value ) { $GLOBALS['options'][ $GLOBALS['current_site'] ][ $key ] = $value; }
-	function update_site_option( $key, $value ) { $GLOBALS['network'][ $key ] = $value; }
+	function switch_to_blog( $id ) {
+		$GLOBALS['site_stack'][]      = $GLOBALS['test_current_site'];
+		$GLOBALS['test_current_site'] = $id;
+	}
+	function restore_current_blog() {
+		$GLOBALS['test_current_site'] = array_pop( $GLOBALS['site_stack'] );
+	}
+	// The expiration is irrelevant to this in-memory stub.
+	// phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed
+	function set_transient( $key, $value, $expiration ) {
+		$GLOBALS['options'][ $GLOBALS['test_current_site'] ][ $key ] = $value;
+	}
+	function add_option( $key, $value ) {
+		$GLOBALS['options'][ $GLOBALS['test_current_site'] ][ $key ] = $value;
+	}
+	function get_site_option( $key, $fallback = false ) {
+		return $GLOBALS['network'][ $key ] ?? $fallback;
+	}
+	function update_site_option( $key, $value ) {
+		$GLOBALS['network'][ $key ] = $value;
+	}
 	function check( $condition, $message ) {
 		if ( ! $condition ) {
+			// Report failures to the invoking CLI.
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite
 			fwrite( STDERR, $message . "\n" );
 			exit( 1 );
 		}
@@ -52,10 +82,10 @@ namespace {
 	\ContentControl\Plugin\Install::activate_plugin( true );
 	check( function_exists( 'ContentControl\\is_func_disabled' ), 'Compatibility helper was not loaded.' );
 	check( [ '1', '2', '3' ] === $GLOBALS['network']['content_control_activated'], 'Activation tracking did not contain exactly the three sites.' );
-	foreach ( [ '1', '2', '3' ] as $id ) {
-		check( ! empty( $GLOBALS['options'][ $id ]['_content_control_installed'] ) && isset( $GLOBALS['options'][ $id ]['content_control_version'], $GLOBALS['options'][ $id ]['content_control_data_versioning'] ), 'Site ' . $id . ' was not activated.' );
+	foreach ( [ '1', '2', '3' ] as $site_id ) {
+		check( ! empty( $GLOBALS['options'][ $site_id ]['_content_control_installed'] ) && isset( $GLOBALS['options'][ $site_id ]['content_control_version'], $GLOBALS['options'][ $site_id ]['content_control_data_versioning'] ), 'Site ' . $site_id . ' was not activated.' );
 	}
-	check( 0 === $GLOBALS['current_site'] && [] === $GLOBALS['site_stack'], 'Site context was not restored.' );
+	check( 0 === $GLOBALS['test_current_site'] && [] === $GLOBALS['site_stack'], 'Site context was not restored.' );
 	\ContentControl\Plugin\Install::deactivate_plugin( true );
 	check( [] === $GLOBALS['network']['content_control_activated'], 'Deactivation did not clear tracking.' );
 	\ContentControl\Plugin\Install::activate_plugin( true );
