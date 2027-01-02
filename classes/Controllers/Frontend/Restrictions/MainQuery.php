@@ -47,7 +47,11 @@ class MainQuery extends Controller {
 		add_action( 'template_redirect', [ $this, 'restrict_non_product_query' ], 10 );
 	}
 
-	/** Run product checks before WooCommerce prepares product metadata. */
+	/**
+	 * Run product checks before WooCommerce prepares product metadata.
+	 *
+	 * @return void
+	 */
 	public function restrict_product_query() {
 		if ( is_singular( 'product' ) && function_exists( 'WC' ) ) {
 			$this->product_query_checked = true;
@@ -55,7 +59,11 @@ class MainQuery extends Controller {
 		}
 	}
 
-	/** Preserve the normal timing for all other requests. */
+	/**
+	 * Preserve the normal timing for all other requests.
+	 *
+	 * @return void
+	 */
 	public function restrict_non_product_query() {
 		if ( ! $this->product_query_checked ) {
 			$this->restrict_main_query();
