@@ -102,7 +102,7 @@ function is_wp_core_rest_namespace() {
 	$rest_route = isset( $wp->query_vars['rest_route'] ) ? $wp->query_vars['rest_route'] : '';
 
 	// Check if this is core WP REST namespace.
-	return strpos( $rest_route, '/wp/v2' ) === 0;
+	return 0 === strcasecmp( $rest_route, '/wp/v2' ) || 0 === stripos( $rest_route, '/wp/v2/' );
 }
 
 /**

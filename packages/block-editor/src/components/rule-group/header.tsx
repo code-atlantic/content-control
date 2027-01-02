@@ -9,6 +9,9 @@ import useBlockControlsForGroup from '../../contexts/group';
 import DefaultGroupOptions from './default-group-options';
 import OptionalGroupOptions from './optional-group-options';
 
+// Keep isSmall for WordPress 6.2, which predates the size prop.
+const compactButtonProps = { isSmall: true, size: 'small' as const };
+
 const RuleGroupHeader = () => {
 	const {
 		icon,
@@ -52,7 +55,7 @@ const RuleGroupHeader = () => {
 							'content-control'
 						) }
 						toggleProps={ {
-							size: 'small',
+							...compactButtonProps,
 							iconSize,
 							className: 'cc__rules-group__options-toggle',
 						} }
@@ -83,7 +86,7 @@ const RuleGroupHeader = () => {
 						showTooltip={ true }
 						className="cc__rules-group__options-toggle"
 						onClick={ () => setGroupRules( groupDefaults ) }
-						size="small"
+						{ ...compactButtonProps }
 					>
 						<Icon
 							className="cc__rules-group__options-icon"

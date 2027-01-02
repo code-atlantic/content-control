@@ -296,15 +296,22 @@ class MainQuery extends Controller {
 	 * @return string
 	 */
 	private function redirect_location( $url ) {
-		$url      = explode( '#', $url, 2 )[0];
-		$parts    = explode( '?', $url, 2 );
-		$parts[0] = untrailingslashit( $parts[0] );
+		$parts = wp_parse_url( $url );
+		if ( empty( $parts['scheme'] ) || empty( $parts['host'] ) ) {
+			return '';
+		}
 
-		// Compare decoded query values without changing the URL used for redirects.
-		// Parsing before re-encoding keeps literal plus signs distinct from spaces.
-		wp_parse_str( $parts[1] ?? '', $query );
+		// Only the scheme and host are case-insensitive.
+		$origin = strtolower( $parts['scheme'] . '://' . $parts['host'] );
+		if ( isset( $parts['port'] ) ) {
+			$origin .= ':' . $parts['port'];
+		}
+
+		// Match get_current_page_url() without changing the actual redirect target.
+		wp_parse_str( $parts['query'] ?? '', $query );
+		$query = map_deep( $query, 'sanitize_text_field' );
 		ksort( $query );
 
-		return $parts[0] . ( $query ? '?' . http_build_query( $query, '', '&' ) : '' );
+		return $origin . untrailingslashit( $parts['path'] ?? '' ) . ( $query ? '?' . http_build_query( $query, '', '&' ) : '' );
 	}
 }
