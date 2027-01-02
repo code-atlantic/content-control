@@ -10,7 +10,7 @@ import {
 	createContext,
 } from '@wordpress/element';
 
-import { countStatuses, movePriority } from './list-logic';
+import { movePriority, shouldResetStatus } from './list-logic';
 
 import type {
 	Restriction,
@@ -98,16 +98,18 @@ export const ListProvider = ( { value = {}, children }: ProviderProps ) => {
 	);
 
 	// Fetch needed data from the @content-control/core-data & @wordpress/data stores.
-	const { restrictions, isLoading, isDeleting } = useSelect( ( select ) => {
-		const sel = select( restrictionsStore );
-		// Restriction List & Load Status.
-		return {
-			restrictions: sel.getRestrictions(),
-			// @ts-ignore temporarily ignore this for now.
-			isLoading: sel.isResolving( 'getRestrictions' ),
-			isDeleting: sel.isDispatching( 'deleteRestriction' ),
-		};
-	}, [] );
+	const { restrictions, isLoading, isDeleting, hasLoadedRestrictions } =
+		useSelect( ( select ) => {
+			const sel = select( restrictionsStore );
+			// Restriction List & Load Status.
+			return {
+				restrictions: sel.getRestrictions(),
+				hasLoadedRestrictions: sel.hasLoadedRestrictions(),
+				// @ts-ignore temporarily ignore this for now.
+				isLoading: sel.isResolving( 'getRestrictions' ),
+				isDeleting: sel.isDispatching( 'deleteRestriction' ),
+			};
+		}, [] );
 
 	// Get action dispatchers.
 	const { updateRestriction, deleteRestriction } =
@@ -152,14 +154,22 @@ export const ListProvider = ( { value = {}, children }: ProviderProps ) => {
 	// Leave an empty status view when its last restriction changes status.
 	useEffect( () => {
 		if (
-			! isLoading &&
-			filters.status &&
-			filters.status !== 'all' &&
-			( countStatuses( restrictions )[ filters.status ] ?? 0 ) === 0
+			shouldResetStatus(
+				filters.status,
+				restrictions,
+				hasLoadedRestrictions,
+				isLoading
+			)
 		) {
 			setFilters( { status: 'all' } );
 		}
-	}, [ restrictions, filters.status, isLoading, setFilters ] );
+	}, [
+		restrictions,
+		filters.status,
+		isLoading,
+		hasLoadedRestrictions,
+		setFilters,
+	] );
 
 	const swapPriority = ( id: number, direction: number ) => {
 		movePriority(

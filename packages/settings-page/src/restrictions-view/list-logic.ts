@@ -14,6 +14,18 @@ export const countStatuses = ( restrictions: Restriction[] ) =>
 		{ all: 0 }
 	);
 
+export const shouldResetStatus = (
+	status: string | null | undefined,
+	restrictions: Restriction[],
+	hasLoaded: boolean,
+	isLoading: boolean
+) =>
+	hasLoaded &&
+	! isLoading &&
+	!! status &&
+	status !== 'all' &&
+	( countStatuses( restrictions )[ status ] ?? 0 ) === 0;
+
 export const movePriority = (
 	restrictions: Restriction[],
 	visibleRestrictions: Restriction[],
