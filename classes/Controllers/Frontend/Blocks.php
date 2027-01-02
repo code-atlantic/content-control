@@ -313,33 +313,17 @@ class Blocks extends Controller {
 			return $block_content;
 		}
 
-		// Enqueue the styles.
-		// wp_enqueue_style( 'content-control-block-styles' );.
-
-		$class_name = esc_attr( implode( ' ', $classes ) );
-
-		/** Mimicing WP Cores usage in https://github.com/WordPress/wordpress-develop/blob/trunk/src/wp-includes/block-supports/elements.php#L32 */
-		$html_element_matches = [];
-		preg_match( '/<[^>]+>/', $block_content, $html_element_matches, PREG_OFFSET_CAPTURE );
-		$first_element = $html_element_matches[0][0];
-
-		// If the first HTML element has a class attribute just add the new class
-		// as we do on layout and duotone.
-		if ( strpos( $first_element, 'class="' ) !== false || strpos( $first_element, "class='" ) !== false ) {
-			$content = preg_replace(
-				// Matches $1 & $3 is ' or ", $2 are the existing classes.
-				'/class=([\'"])([a-z0-9-_ ]*)([\'"])/',
-				'class=$1$2 ' . $class_name . '$3',
-				$block_content,
-				1
-			);
-		} else {
-			// If the first HTML element has no class attribute we should inject the attribute before the attribute at the end.
-			$first_element_offset = $html_element_matches[0][1];
-			$content              = substr_replace( $block_content, ' class="' . $class_name . '"', $first_element_offset + strlen( $first_element ) - 1, 0 );
+		// Dynamic blocks such as featured images may render no element at all.
+		$html = new \WP_HTML_Tag_Processor( $block_content );
+		if ( ! $html->next_tag() ) {
+			return $block_content;
 		}
 
-		return $content;
+		foreach ( $classes as $class_name ) {
+			$html->add_class( $class_name );
+		}
+
+		return $html->get_updated_html();
 	}
 
 	/**
