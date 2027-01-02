@@ -120,5 +120,22 @@ foreach ( [ 'redirect', 'archiveRedirect' ] as $prefix ) {
 	$rule->settings[ $prefix . 'Type' ] = 'custom';
 	$rule->settings[ $prefix . 'Url' ]  = home_url( '/original/' );
 	$check( 302, '/original/' );
+	$rule->settings[ $prefix . 'Type' ] = 'extension-type';
+	$check( 302, '/original/' );
+	$rule->settings[ $prefix . 'Type' ] = 'custom';
+
+	$_SERVER['QUERY_STRING'] = '';
+	wp_set_current_user( 0 );
+	$rule->settings[ $prefix . 'Url' ] = home_url( '/restricted/' );
+	$check( 403, 'Override Members only' );
+	$rule->settings[ $prefix . 'Url' ] = home_url( '/other/' );
+	$_COOKIE['cc_redirect']            = md5( home_url( '/other' ) . '|' . home_url( '/restricted' ) );
+	$check( 403, 'Override Members only' );
+	unset( $_COOKIE['cc_redirect'] );
+	$check( 302, '/other/' );
+	$wp->request                        = '';
+	$rule->settings[ $prefix . 'Type' ] = 'home';
+	$check( 403, 'Override Members only' );
+	$wp->request = 'restricted';
 }
 WP_CLI::success( 'Single and archive login fallbacks passed.' );
