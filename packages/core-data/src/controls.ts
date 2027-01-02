@@ -69,7 +69,32 @@ export const fetchWithCreds = (
 	} );
 };
 
+export const fetchPage = ( path: string ) => ( {
+	...fetch( path ),
+	type: 'FETCH_PAGE',
+} );
+
 export default {
+	async FETCH_PAGE( { path, options }: FetchArgs ) {
+		const response = await window.fetch( path, options );
+		if ( ! response.ok ) {
+			throw new Error(
+				`Restrictions request failed (${ response.status }).`
+			);
+		}
+		const totalPagesHeader = response.headers.get( 'X-WP-TotalPages' );
+		const totalPages = Number( totalPagesHeader );
+		const items = await response.json();
+		if (
+			totalPagesHeader === null ||
+			! Number.isInteger( totalPages ) ||
+			totalPages < 0 ||
+			! Array.isArray( items )
+		) {
+			throw new Error( 'Invalid restrictions response.' );
+		}
+		return { items, totalPages };
+	},
 	/**
 	 * Fetch with credentials.
 	 *

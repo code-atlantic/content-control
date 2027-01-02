@@ -113,6 +113,7 @@ export type AppNotice = {
 
 export type RestrictionsState = {
 	restrictions: Restriction[];
+	restrictionsLoaded?: boolean;
 	editor: {
 		id?: EditorId;
 		values?: Restriction;

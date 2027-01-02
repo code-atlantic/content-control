@@ -5,6 +5,7 @@ import { useMemo, useRef, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 
 import { useList } from '../context';
+import { countStatuses } from '../list-logic';
 
 import type { RestrictionStatuses } from '@content-control/core-data';
 import classNames from 'classnames';
@@ -28,7 +29,6 @@ const ListFilters = () => {
 		setFilters,
 		bulkSelection = [],
 		restrictions = [],
-		filteredRestrictions = [],
 	} = useList();
 
 	const [ visibleFilterControl, setVisibleFilterControl ] =
@@ -38,44 +38,10 @@ const ListFilters = () => {
 		{}
 	);
 
-	// List of unique statuses from all items.
 	const totalStatusCounts = useMemo(
-		() =>
-			restrictions.reduce< Record< RestrictionStatuses, number > >(
-				( s, r ) => {
-					s[ r.status ] = ( s[ r.status ] ?? 0 ) + 1;
-					s.all++;
-					return s;
-				},
-				{ all: 0 }
-			),
+		() => countStatuses( restrictions ),
 		[ restrictions ]
 	);
-
-	// List of unique statuses from all items.
-	const activeStatusCounts = useMemo(
-		() =>
-			filteredRestrictions.reduce<
-				Record< RestrictionStatuses, number >
-			>(
-				( s, r ) => {
-					s[ r.status ] = ( s[ r.status ] ?? 0 ) + 1;
-					s.all++;
-					return s;
-				},
-				{ all: 0 }
-			),
-		[ filteredRestrictions ]
-	);
-
-	/**
-	 * Checks if Status button should be visible.
-	 *
-	 * @param {RestrictionStatuses} s Status to check
-	 * @return {boolean} True if button should be available.
-	 */
-	const isStatusActive = ( s: RestrictionStatuses ): boolean =>
-		activeStatusCounts?.[ s ] > 0;
 
 	if ( bulkSelection.length > 0 ) {
 		return null;
@@ -229,22 +195,22 @@ const ListFilters = () => {
 					hideLabelFromVision={ true }
 					selected={ filters?.status ?? '' }
 					options={ Object.entries( statusOptionLabels )
-						// Filter statuses with 0 items.
-						.filter( ( [ value ] ) =>
-							// If the current status has no items, show all statuses that have items.
-							totalStatusCounts[ filters?.status ?? '' ] > 0
-								? isStatusActive( value )
-								: totalStatusCounts[ value ] > 0
+						.filter(
+							( [ value ] ) =>
+								[
+									'all',
+									'publish',
+									'draft',
+									filters.status,
+								].includes( value ) ||
+								( totalStatusCounts[ value ] ?? 0 ) > 0
 						)
-						// Map statuses to options.
-						.map( ( [ value, label ] ) => {
-							return {
-								label: `${ label } (${
-									activeStatusCounts[ value ] ?? 0
-								})`,
-								value,
-							};
-						} ) }
+						.map( ( [ value, label ] ) => ( {
+							label: `${ label } (${
+								totalStatusCounts[ value ] ?? 0
+							})`,
+							value,
+						} ) ) }
 					onChange={ ( s ) => {
 						setFilters( {
 							status: s,

@@ -33,6 +33,9 @@ export const getNotices = ( state: RestrictionsState ): AppNotice[] =>
 export const getRestrictions = ( state: RestrictionsState ): Restriction[] =>
 	state.restrictions || [];
 
+export const hasLoadedRestrictions = ( state: RestrictionsState ): boolean =>
+	state.restrictionsLoaded === true;
+
 /**
  * Get current values for given restriction id.
  *

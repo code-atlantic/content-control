@@ -10,6 +10,8 @@ import {
 	createContext,
 } from '@wordpress/element';
 
+import { movePriority, shouldResetStatus } from './list-logic';
+
 import type {
 	Restriction,
 	RestrictionsState,
@@ -96,16 +98,18 @@ export const ListProvider = ( { value = {}, children }: ProviderProps ) => {
 	);
 
 	// Fetch needed data from the @content-control/core-data & @wordpress/data stores.
-	const { restrictions, isLoading, isDeleting } = useSelect( ( select ) => {
-		const sel = select( restrictionsStore );
-		// Restriction List & Load Status.
-		return {
-			restrictions: sel.getRestrictions(),
-			// @ts-ignore temporarily ignore this for now.
-			isLoading: sel.isResolving( 'getRestrictions' ),
-			isDeleting: sel.isDispatching( 'deleteRestriction' ),
-		};
-	}, [] );
+	const { restrictions, isLoading, isDeleting, hasLoadedRestrictions } =
+		useSelect( ( select ) => {
+			const sel = select( restrictionsStore );
+			// Restriction List & Load Status.
+			return {
+				restrictions: sel.getRestrictions(),
+				hasLoadedRestrictions: sel.hasLoadedRestrictions(),
+				// @ts-ignore temporarily ignore this for now.
+				isLoading: sel.isResolving( 'getRestrictions' ),
+				isDeleting: sel.isDispatching( 'deleteRestriction' ),
+			};
+		}, [] );
 
 	// Get action dispatchers.
 	const { updateRestriction, deleteRestriction } =
@@ -147,49 +151,44 @@ export const ListProvider = ( { value = {}, children }: ProviderProps ) => {
 			);
 	}, [ restrictions, filters ] );
 
-	const swapPriority = ( currentIndex: number, newIndex: number ) => {
-		const newRestrictions = [ ...filteredRestrictions ];
-		const current = newRestrictions[ currentIndex ];
-		const next = newRestrictions[ newIndex ];
-
-		if ( ! current || ! next ) {
-			return;
+	// Leave an empty status view when its last restriction changes status.
+	useEffect( () => {
+		if (
+			shouldResetStatus(
+				filters.status,
+				restrictions,
+				hasLoadedRestrictions,
+				isLoading
+			)
+		) {
+			setFilters( { status: 'all' } );
 		}
+	}, [
+		restrictions,
+		filters.status,
+		isLoading,
+		hasLoadedRestrictions,
+		setFilters,
+	] );
 
-		newRestrictions[ currentIndex ] = next;
-		newRestrictions[ newIndex ] = current;
-
-		updatePrioritySortOrder( newRestrictions );
+	const swapPriority = ( id: number, direction: number ) => {
+		movePriority(
+			restrictions,
+			filteredRestrictions,
+			id,
+			direction as -1 | 1
+		).forEach( ( restriction ) => updateRestriction( restriction ) );
 	};
 
-	const increasePriority = ( currentIndex: number ) => {
-		swapPriority( currentIndex, currentIndex - 1 );
-	};
+	const increasePriority = ( id: number ) => swapPriority( id, -1 );
+	const decreasePriority = ( id: number ) => swapPriority( id, 1 );
 
-	const decreasePriority = ( currentIndex: number ) => {
-		swapPriority( currentIndex, currentIndex + 1 );
-	};
-
-	const updatePrioritySortOrder = ( inputRestrictions?: Restriction[] ) => {
-		// If no input restrictions are provided, use the current state
-		const currentRestrictions = inputRestrictions || filteredRestrictions;
-
-		let updated = false; // Flag to check if any restriction was updated
-		const updatedRestrictions = currentRestrictions.map(
-			( restriction, index ) => {
-				// If the restriction's priority doesn't match its current index, update it
-				if ( restriction.priority !== index ) {
-					updated = true;
-					return { ...restriction, priority: index };
-				}
-				return restriction;
+	const updatePrioritySortOrder = ( inputRestrictions: Restriction[] ) => {
+		inputRestrictions.forEach( ( restriction, priority ) => {
+			if ( restriction.priority !== priority ) {
+				updateRestriction( { ...restriction, priority } );
 			}
-		);
-
-		if ( updated ) {
-			// Update the restrictions in the store
-			updatedRestrictions.forEach( ( r ) => updateRestriction( r ) );
-		}
+		} );
 	};
 
 	return (

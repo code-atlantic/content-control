@@ -82,6 +82,8 @@ const reducer = (
 			return {
 				...state,
 				restrictions: incomingRestrictions,
+				restrictionsLoaded: true,
+				error: undefined,
 			};
 
 		case ADD_NOTICE:
@@ -109,6 +111,7 @@ const reducer = (
 			return {
 				...state,
 				error: message,
+				restrictionsLoaded: false,
 			};
 
 		case EDITOR_CHANGE_ID:
