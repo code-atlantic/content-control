@@ -220,15 +220,19 @@ class MainQuery extends Controller {
 			return;
 		}
 
-		$target = '';
+		$current_url = \ContentControl\get_current_page_url();
+		$target      = '';
 		if ( 'home' === $type ) {
 			$target = home_url( '/' );
 		} elseif ( 'custom' === $type ) {
+			// Resolve path-relative URLs before esc_url_raw can mistake them for hosts.
+			if ( $url && ! preg_match( '#^(?:[a-z][a-z0-9+.-]*:|[/?\#])#i', $url ) ) {
+				$url = \WP_Http::make_absolute_url( $url, $current_url );
+			}
 			$target = esc_url_raw( $url, [ 'http', 'https' ] );
 		}
 
 		// A missing or self-referencing destination must still deny the request.
-		$current_url = \ContentControl\get_current_page_url();
 		if ( 0 === strpos( $target, '?' ) ) {
 			$target = explode( '?', $current_url, 2 )[0] . $target;
 		} elseif ( 0 === strpos( $target, '//' ) ) {

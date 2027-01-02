@@ -94,6 +94,21 @@ foreach ( [ 'redirect', 'archiveRedirect' ] as $prefix ) {
 	$rule->settings['loginFallbackUrl'] = '#plans';
 	$check( 403, 'Override Members only' );
 
+	// Path-relative destinations stay local and resolve against the request path.
+	$wp->request                        = 'folder/restricted';
+	$_SERVER['QUERY_STRING']            = '';
+	$rule->settings['loginFallbackUrl'] = 'destination';
+	$check( 302, home_url( '/folder/restricted/destination' ) );
+	$rule->settings['loginFallbackUrl'] = '../destination';
+	$check( 302, home_url( '/folder/destination' ) );
+	$rule->settings['loginFallbackUrl'] = '../restricted/';
+	$check( 403, 'Override Members only' );
+	$_COOKIE['cc_redirect']             = md5( home_url( '/folder/destination' ) . '|' . home_url( '/folder/restricted' ) );
+	$rule->settings['loginFallbackUrl'] = '../destination';
+	$check( 403, 'Override Members only' );
+	unset( $_COOKIE['cc_redirect'] );
+	$wp->request = 'restricted';
+
 	// A space can be encoded two ways. An encoded plus is a distinct value.
 	$_SERVER['QUERY_STRING']            = 's=hello+world';
 	$rule->settings['loginFallbackUrl'] = home_url( '/restricted?s=hello+world' );
