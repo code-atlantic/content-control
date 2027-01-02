@@ -94,6 +94,22 @@ foreach ( [ 'redirect', 'archiveRedirect' ] as $prefix ) {
 	$rule->settings['loginFallbackUrl'] = '#plans';
 	$check( 403, 'Override Members only' );
 
+	// Compare the same decoded whitespace that WordPress sees on the next request.
+	foreach ( [ 'hello++world', 'hello%09world', '+hello+', 'hello%20%20world' ] as $value ) {
+		$_SERVER['QUERY_STRING']            = 's=' . $value;
+		$rule->settings['loginFallbackUrl'] = home_url( '/restricted?s=' . $value );
+		$check( 403, 'Override Members only' );
+	}
+
+	// Hostnames are case-insensitive. Paths and query values are not.
+	$_SERVER['QUERY_STRING']            = 's=Hello';
+	$rule->settings['loginFallbackUrl'] = strtoupper( home_url() ) . '/restricted?s=Hello';
+	$check( 403, 'Override Members only' );
+	$rule->settings['loginFallbackUrl'] = home_url( '/Restricted?s=Hello' );
+	$check( 302, '/Restricted?s=Hello' );
+	$rule->settings['loginFallbackUrl'] = home_url( '/restricted?s=hello' );
+	$check( 302, '/restricted?s=hello' );
+
 	// A space can be encoded two ways. An encoded plus is a distinct value.
 	$_SERVER['QUERY_STRING']            = 's=hello+world';
 	$rule->settings['loginFallbackUrl'] = home_url( '/restricted?s=hello+world' );
