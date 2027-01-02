@@ -1,17 +1,17 @@
 const { applyFilters } = vi.hoisted( () => ( { applyFilters: vi.fn() } ) );
 
-vi.mock( '@wordpress/hooks', () => ( { applyFilters } ) );
-vi.mock( '@wordpress/data', () => ( {
+vi.mock( '../../../packages/settings-page/node_modules/@wordpress/hooks', () => ( { applyFilters } ) );
+vi.mock( '../../../packages/settings-page/node_modules/@wordpress/data', () => ( {
 	useDispatch: () => ( { updateEditorValues: vi.fn() } ),
 	useSelect: () => ( { values: { settings: {} } } ),
 } ) );
-vi.mock( '@wordpress/element', () => ( {
+vi.mock( '../../../packages/settings-page/node_modules/@wordpress/element', () => ( {
 	useCallback: ( callback: unknown ) => callback,
 	useMemo: ( callback: () => unknown ) => callback(),
 } ) );
 vi.mock( '@content-control/core-data', () => ( { restrictionsStore: {} } ) );
 
-import useFields from '../use-fields';
+import useFields from '../../../packages/settings-page/src/restrictions-view/use-fields';
 
 describe( 'getTabFields', () => {
 	beforeEach( () => {
