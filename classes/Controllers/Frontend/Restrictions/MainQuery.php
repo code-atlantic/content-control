@@ -204,26 +204,35 @@ class MainQuery extends Controller {
 		$type = $restriction->get_setting( $prefix . 'Type' );
 		$url  = $restriction->get_setting( $prefix . 'Url' );
 
-		if ( 'login' !== $type || ! is_user_logged_in() ) {
+		// Preserve the redirect helper's default handling for custom types.
+		if ( ! in_array( $type, [ 'login', 'home', 'custom' ], true ) ) {
 			redirect( $type, $url );
 			return;
 		}
 
-		$fallback = $restriction->get_setting( 'loginFallback', 'login' );
-		if ( 'login' === $fallback ) {
+		if ( 'login' === $type && is_user_logged_in() ) {
+			$type = $restriction->get_setting( 'loginFallback', 'login' );
+			$url  = $restriction->get_setting( 'loginFallbackUrl', '' );
+		}
+
+		if ( 'login' === $type ) {
 			redirect( 'login' );
 			return;
 		}
 
-		$target = '';
-		if ( 'home' === $fallback ) {
+		$current_url = \ContentControl\get_current_page_url();
+		$target      = '';
+		if ( 'home' === $type ) {
 			$target = home_url( '/' );
-		} elseif ( 'custom' === $fallback ) {
-			$target = esc_url_raw( $restriction->get_setting( 'loginFallbackUrl', '' ), [ 'http', 'https' ] );
+		} elseif ( 'custom' === $type ) {
+			// Resolve path-relative URLs before esc_url_raw can mistake them for hosts.
+			if ( $url && ! preg_match( '#^(?:[a-z][a-z0-9+.-]*:|[/?\#])#i', $url ) ) {
+				$url = \WP_Http::make_absolute_url( $url, $current_url );
+			}
+			$target = esc_url_raw( $url, [ 'http', 'https' ] );
 		}
 
 		// A missing or self-referencing destination must still deny the request.
-		$current_url = \ContentControl\get_current_page_url();
 		if ( 0 === strpos( $target, '?' ) ) {
 			$target = explode( '?', $current_url, 2 )[0] . $target;
 		} elseif ( 0 === strpos( $target, '//' ) ) {
@@ -231,9 +240,10 @@ class MainQuery extends Controller {
 		} elseif ( 0 === strpos( $target, '/' ) ) {
 			$target = \WP_Http::make_absolute_url( $target, home_url() );
 		}
+		$current     = $this->redirect_location( $current_url );
 		$destination = $this->redirect_location( $target );
-		if ( $destination && $destination !== $this->redirect_location( $current_url ) ) {
-			redirect( $fallback, $target );
+		if ( $destination && $destination !== $current && ! $this->is_return_redirect( $current, $destination ) ) {
+			redirect( $type, $target );
 			return;
 		}
 
@@ -251,6 +261,32 @@ class MainQuery extends Controller {
 			esc_html__( 'Restricted content', 'content-control' ),
 			[ 'response' => 403 ]
 		);
+	}
+
+	/**
+	 * Stop a second restriction from immediately redirecting back to the first.
+	 * Only remember a fingerprint of the local hop. It can never grant access.
+	 *
+	 * @param string $current     Normalized request URL.
+	 * @param string $destination Normalized redirect URL.
+	 * @return bool
+	 */
+	private function is_return_redirect( $current, $destination ) {
+		if ( wp_parse_url( $current, PHP_URL_HOST ) !== wp_parse_url( $destination, PHP_URL_HOST ) ) {
+			return false;
+		}
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only loop guard.
+		$previous = isset( $_COOKIE['cc_redirect'] ) ? sanitize_text_field( wp_unslash( $_COOKIE['cc_redirect'] ) ) : '';
+		if ( md5( $destination . '|' . $current ) === $previous ) {
+			return true;
+		}
+
+		if ( ! headers_sent() ) {
+			setcookie( 'cc_redirect', md5( $current . '|' . $destination ), time() + 10, '/', '', is_ssl(), true );
+		}
+
+		return false;
 	}
 
 	/**
